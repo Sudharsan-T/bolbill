@@ -55,3 +55,7 @@ node --test tests/parser.test.js
 ## Current limits
 
 All saved bills and udhaar entries stay inside browser `localStorage` on that device. Clearing browser data removes them. Browser speech recognition depends on device and browser support, and typing always works as a reliable fallback.
+
+## What we use
+
+Plain HTML, CSS and JavaScript. Browser voice handles speaking and listening where supported. Bills and udhaar stay in local storage on the device. GitHub Pages hosts the live app.
