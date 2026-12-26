@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bolbill: Speak or type bills and udhaar</title>
+  <meta name="description" content="A simple shop counter helper. Speak or type items in Tanglish or Hinglish, build a bill, save udhaar, and speak polite reminders.">
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <img src="assets/icon.svg" alt="Bolbill logo" class="brand-icon">
+        <div>
+          <h1>Bolbill</h1>
+          <p class="brand-sub">Speak it. Bill it. Track udhaar.</p>
+        </div>
+      </div>
+
+      <div class="lang-switch" role="group" aria-label="Language style">
+        <button type="button" class="lang-btn active" data-lang="tanglish" aria-pressed="true">Tanglish</button>
+        <button type="button" class="lang-btn" data-lang="hinglish" aria-pressed="false">Hinglish</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="layout-grid">
+      <div class="column">
+        <!-- Step 1: Speak or type -->
+        <section class="card" aria-labelledby="step1-title">
+          <div class="card-head">
+            <div>
+              <span class="step-badge">Step 1</span>
+              <h2 id="step1-title">Speak or type items</h2>
+              <p class="card-note">Say items with quantity and rate. Typing always works with no key.</p>
+            </div>
+            <button type="button" id="sampleBtn" class="btn btn-soft btn-sm">Try sample bill</button>
+          </div>
+
+          <button type="button" id="speakBtn" class="speak-btn">
+            <svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" x2="12" y1="19" y2="22"/>
+            </svg>
+            <span id="speakBtnLabel">Tap and speak items</span>
+          </button>
+          <p id="voiceStatus" class="voice-status" aria-live="polite"></p>
+
+          <label for="orderInput" class="field-label">Or type items here</label>
+          <textarea
+            id="orderInput"
+            class="bill-textarea"
+            placeholder="Example: 2 kilo arisi 60 rupees, 1 litre paal 30"
+          ></textarea>
+
+          <div class="action-row">
+            <button type="button" id="parseBtn" class="btn btn-primary btn-grow">Make bill</button>
+            <button type="button" id="clearInputBtn" class="btn btn-soft">Clear text</button>
+          </div>
+
+          <div id="unparsedBox" class="hint-box" hidden></div>
+        </section>
+
+        <!-- Step 2: Bill list -->
+        <section class="card" aria-labelledby="step2-title">
+          <div class="card-head">
+            <div>
+              <span class="step-badge">Step 2</span>
+              <h2 id="step2-title">Bill list</h2>
+              <p class="card-note">Change quantity or rate anytime. Rate times quantity makes the line total.</p>
+            </div>
+            <button type="button" id="addLineBtn" class="btn btn-soft btn-sm">Add line</button>
+          </div>
+
+          <div id="sampleBanner" class="sample-banner" hidden>
+            <span>Sample bill loaded (not saved to udhaar)</span>
+            <button type="button" id="removeSampleBtn" class="btn btn-danger-soft btn-sm">Remove sample</button>
+          </div>
+
+          <div id="billEmpty" class="empty-state">
+            <strong>No items in the bill yet</strong>
+            <span>Speak or type items above, tap Try sample bill, or add a line by hand.</span>
+          </div>
+
+          <div id="billList" class="bill-list" hidden></div>
+
+          <div class="grand-total-bar">
+            <span class="grand-total-label">Grand total</span>
+            <strong id="grandTotal" class="grand-total-value">₹0</strong>
+          </div>
+
+          <div class="action-row">
+            <button type="button" id="clearBillBtn" class="btn btn-soft btn-sm" hidden>Clear bill</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="column">
+        <!-- Step 3: Udhaar ledger -->
+        <section class="card" aria-labelledby="step3-title">
+          <div class="card-head">
+            <div>
+              <span class="step-badge">Step 3</span>
+              <h2 id="step3-title">Save udhaar</h2>
+              <p class="card-note">Saved right in this browser on your phone or computer.</p>
+            </div>
+          </div>
+
+          <div class="pending-summary">
+            <span>Total pending udhaar</span>
+            <strong id="totalPending">₹0</strong>
+          </div>
+
+          <label for="customerNameInput" class="field-label">Customer name</label>
+          <input
+            type="text"
+            id="customerNameInput"
+            class="text-input"
+            list="customerSuggestions"
+            placeholder="Example: Karthik or Priya"
+            autocomplete="off"
+          >
+          <datalist id="customerSuggestions"></datalist>
+
+          <div class="action-row">
+            <button type="button" id="saveUdhaarBtn" class="btn btn-green btn-grow">Save udhaar</button>
+          </div>
+
+          <div id="udhaarEmpty" class="empty-state" style="margin-top: 14px;">
+            <strong>No pending udhaar saved</strong>
+            <span>Make a bill, type a customer name, and tap Save udhaar.</span>
+          </div>
+
+          <div id="customerList" class="customer-list" hidden></div>
+        </section>
+
+        <!-- Step 4: Reminder -->
+        <section class="card" aria-labelledby="step4-title">
+          <div class="card-head">
+            <div>
+              <span class="step-badge">Step 4</span>
+              <h2 id="step4-title">Polite reminder</h2>
+              <p class="card-note">Ready in Tanglish or Hinglish. Speaks with browser voice and no key.</p>
+            </div>
+          </div>
+
+          <div class="lang-switch" role="group" aria-label="Reminder language style" style="margin-bottom: 10px;">
+            <button type="button" class="lang-btn active" data-lang="tanglish" aria-pressed="true">Tanglish</button>
+            <button type="button" class="lang-btn" data-lang="hinglish" aria-pressed="false">Hinglish</button>
+          </div>
+
+          <label for="reminderCustomerSelect" class="field-label">Pick pending customer</label>
+          <select id="reminderCustomerSelect" class="select-input">
+            <option value="">Type a name below or save udhaar first</option>
+          </select>
+
+          <div class="action-row" style="margin-top: 10px;">
+            <div class="mini-field" style="flex: 1 1 140px;">
+              <label for="reminderNameInput">Name</label>
+              <input type="text" id="reminderNameInput" class="text-input" placeholder="Customer name">
+            </div>
+            <div class="mini-field" style="flex: 0 1 130px;">
+              <label for="reminderAmountInput">Pending (₹)</label>
+              <input type="number" id="reminderAmountInput" class="text-input" min="0" step="1" placeholder="0">
+            </div>
+          </div>
+
+          <label for="reminderText" class="field-label">Reminder message</label>
+          <textarea id="reminderText" class="bill-textarea reminder-preview"></textarea>
+
+          <div class="action-row">
+            <button type="button" id="speakReminderBtn" class="btn btn-primary btn-grow">Speak reminder</button>
+            <button type="button" id="stopSpeakBtn" class="btn btn-soft" hidden>Stop</button>
+            <button type="button" id="copyReminderBtn" class="btn btn-soft">Copy text</button>
+          </div>
+          <p id="ttsStatus" class="voice-status" aria-live="polite"></p>
+        </section>
+      </div>
+    </div>
+
+    <footer class="app-footer">
+      Bolbill works directly in your browser. No sign in and no paid keys needed.
+    </footer>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="parser.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

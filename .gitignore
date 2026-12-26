@@ -1,0 +1,42 @@
+# Environment and secrets
+.env
+.env.*
+*.env
+.envrc
+secrets.*
+*.secret
+*.secrets
+
+# Private keys and certificates
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.crt
+*.cer
+id_rsa*
+id_ed25519*
+id_ecdsa*
+id_dsa*
+*.ppk
+
+# OS and editor junk
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Dependencies and logs
+node_modules/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local test artifacts
+test-results/
+playwright-report/
+tmp/
