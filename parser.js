@@ -40,7 +40,6 @@
     ninety: 90,
     half: 0.5,
     quarter: 0.25,
-    dozen: 12,
 
     // Tanglish
     onnu: 1,
@@ -90,6 +89,7 @@
     naappadhu: 40,
     naapathu: 40,
     naarpadhu: 40,
+    naalpadhu: 40,
     aimbadhu: 50,
     aimbathu: 50,
     anbadhu: 50,
@@ -106,6 +106,15 @@
     kaal: 0.25,
     mukkaal: 0.75,
     mukkal: 0.75,
+    onnarai: 1.5,
+    onnara: 1.5,
+    rendarai: 2.5,
+    rendara: 2.5,
+    moonarai: 3.5,
+    moonara: 3.5,
+    naalarai: 4.5,
+    anjarai: 5.5,
+    patharai: 10.5,
 
     // Hinglish
     ek: 1,
@@ -160,6 +169,8 @@
     adhi: 0.5,
     paav: 0.25,
     pao: 0.25,
+    paune: 0.75,
+    pauna: 0.75,
     sawa: 1.25,
     dedh: 1.5,
     derh: 1.5,
@@ -168,11 +179,13 @@
   });
 
   const HUNDRED_WORDS = new Set(["hundred", "nooru", "noor", "sau", "so"]);
+  const THOUSAND_WORDS = new Set(["thousand", "hazaar", "hajar", "aayiram"]);
 
   const UNIT_ALIASES = Object.freeze({
     kilo: "kg",
     kilos: "kg",
     killo: "kg",
+    kiloa: "kg",
     kg: "kg",
     kgs: "kg",
     kilogram: "kg",
@@ -181,6 +194,8 @@
     grams: "g",
     gm: "g",
     gms: "g",
+    grm: "g",
+    grms: "g",
     g: "g",
     gr: "g",
     litre: "L",
@@ -192,6 +207,7 @@
     lt: "L",
     l: "L",
     ml: "ml",
+    mls: "ml",
     millilitre: "ml",
     millilitres: "ml",
     milliliter: "ml",
@@ -202,23 +218,285 @@
     pkts: "packet",
     pack: "packet",
     packs: "packet",
+    pouch: "packet",
+    pouches: "packet",
+    sachet: "packet",
+    sachets: "packet",
+    pottalam: "packet",
+    thaili: "packet",
     piece: "piece",
     pieces: "piece",
     pc: "piece",
     pcs: "piece",
     pis: "piece",
     nos: "piece",
+    nag: "piece",
+    nags: "piece",
+    unit: "piece",
+    units: "piece",
     item: "piece",
     items: "piece",
     dozen: "dozen",
+    doz: "dozen",
+    dz: "dozen",
+    darjan: "dozen",
+    dajan: "dozen",
+    dazan: "dozen",
     bottle: "bottle",
     bottles: "bottle",
+    btl: "bottle",
+    btls: "bottle",
+    botal: "bottle",
     bag: "bag",
     bags: "bag",
+    sack: "bag",
+    bori: "bag",
+    mootai: "bag",
     box: "box",
     boxes: "box",
+    dabba: "box",
+    dabbe: "box",
+    peti: "box",
+    tin: "box",
+    tins: "box",
     bundle: "bundle",
     bundles: "bundle",
+    kattu: "bundle",
+    gaddi: "bundle",
+  });
+
+  // Normalize common kirana spellings while keeping the shop owner's own language style.
+  const ITEM_NORMALIZATION = Object.freeze({
+    // Staples & grains
+    arshi: "Arisi",
+    arici: "Arisi",
+    arisi: "Arisi",
+    chaval: "Chawal",
+    chaawal: "Chawal",
+    chawal: "Chawal",
+    aata: "Atta",
+    atta: "Atta",
+    gothumai: "Gothumai",
+    godhumai: "Gothumai",
+    gehu: "Gehun",
+    gehun: "Gehun",
+    mayda: "Maida",
+    maida: "Maida",
+    ravai: "Rava",
+    rava: "Rava",
+    suji: "Sooji",
+    sooji: "Sooji",
+    semiya: "Semiya",
+    sewai: "Sewai",
+    aval: "Aval",
+    poha: "Poha",
+    besan: "Besan",
+    basmati: "Basmati",
+
+    // Pulses & dals
+    parupu: "Paruppu",
+    parippu: "Paruppu",
+    paruppu: "Paruppu",
+    ulundu: "Ulundhu",
+    ulundhu: "Ulundhu",
+    dal: "Dal",
+    daal: "Daal",
+    kadalai: "Kadalai",
+    rajma: "Rajma",
+    chana: "Chana",
+    chole: "Chole",
+
+    // Sugar, salt, oil, ghee
+    sakkara: "Sakkarai",
+    sarkarai: "Sakkarai",
+    sakkarai: "Sakkarai",
+    chini: "Cheeni",
+    cheni: "Cheeni",
+    cheeni: "Cheeni",
+    vellam: "Vellam",
+    gur: "Gud",
+    gud: "Gud",
+    upu: "Uppu",
+    uppu: "Uppu",
+    namakh: "Namak",
+    namak: "Namak",
+    ennay: "Ennai",
+    enai: "Ennai",
+    ennai: "Ennai",
+    tail: "Tel",
+    tel: "Tel",
+    ney: "Nei",
+    nei: "Nei",
+    ghee: "Ghee",
+
+    // Dairy & eggs
+    pal: "Paal",
+    paal: "Paal",
+    dudh: "Doodh",
+    dood: "Doodh",
+    doodh: "Doodh",
+    tayir: "Thayir",
+    thayir: "Thayir",
+    dahi: "Dahi",
+    venney: "Vennai",
+    vennai: "Vennai",
+    makhan: "Makkhan",
+    makkhan: "Makkhan",
+    paneer: "Paneer",
+    mutta: "Muttai",
+    motta: "Muttai",
+    muttai: "Muttai",
+    anda: "Anda",
+    ande: "Anda",
+
+    // Beverages & snacks
+    chai: "Chai",
+    chaipatti: "Chaipatti",
+    kaapi: "Kaapi",
+    kappi: "Kaapi",
+    kapi: "Kaapi",
+    coffee: "Coffee",
+    biscut: "Biscuit",
+    biskut: "Biscuit",
+    biskit: "Biscuit",
+    biscuit: "Biscuit",
+    biscuits: "Biscuit",
+    bred: "Bread",
+    bread: "Bread",
+    megi: "Maggi",
+    magi: "Maggi",
+    maggi: "Maggi",
+    muruku: "Murukku",
+    murukku: "Murukku",
+    namkeen: "Namkeen",
+    rusk: "Rusk",
+    thanni: "Thanni",
+    paani: "Paani",
+    pani: "Paani",
+
+    // Vegetables & fruits
+    takali: "Thakkali",
+    thakali: "Thakkali",
+    thakkali: "Thakkali",
+    tamaatar: "Tamatar",
+    tamatar: "Tamatar",
+    vengyam: "Vengayam",
+    venkayam: "Vengayam",
+    vengayam: "Vengayam",
+    pyaz: "Pyaaz",
+    piyaz: "Pyaaz",
+    pyaaz: "Pyaaz",
+    kanda: "Kanda",
+    alu: "Aloo",
+    aloo: "Aloo",
+    batata: "Batata",
+    urulai: "Urulai",
+    pundu: "Poondu",
+    poondu: "Poondu",
+    lahsun: "Lehsun",
+    lehsun: "Lehsun",
+    inji: "Inji",
+    adrak: "Adrak",
+    dhaniya: "Dhaniya",
+    kothmir: "Kothmir",
+    pudhina: "Pudhina",
+    elumichai: "Elumichai",
+    neembu: "Nimbu",
+    nimbu: "Nimbu",
+    thenga: "Thengai",
+    thengai: "Thengai",
+    nariyal: "Nariyal",
+    kela: "Kela",
+    kele: "Kela",
+    vendakkai: "Vendakkai",
+    bhindi: "Bhindi",
+    kathirikkai: "Kathirikkai",
+    baingan: "Baingan",
+    gobhi: "Gobhi",
+    seb: "Seb",
+    santra: "Santra",
+
+    // Spices
+    manja: "Manjal",
+    manjal: "Manjal",
+    haldi: "Haldi",
+    milaga: "Milagai",
+    milagai: "Milagai",
+    mirch: "Mirch",
+    mirchi: "Mirchi",
+    jeera: "Jeera",
+    jeeragam: "Seeragam",
+    seeragam: "Seeragam",
+    kadugu: "Kadugu",
+    sombu: "Sombu",
+    saunf: "Saunf",
+    vendhayam: "Vendhayam",
+    methi: "Methi",
+    milagu: "Milagu",
+    puli: "Puli",
+    imli: "Imli",
+    perungayam: "Perungayam",
+    hing: "Hing",
+    elakkai: "Elakkai",
+    elaichi: "Elaichi",
+    masala: "Masala",
+
+    // Household & personal care
+    soappu: "Soappu",
+    soppu: "Soappu",
+    soap: "Soap",
+    sabun: "Sabun",
+    shampu: "Shampoo",
+    shampoo: "Shampoo",
+    toothpaste: "Toothpaste",
+    agarbatti: "Agarbathi",
+    agarbathi: "Agarbathi",
+    oodubathi: "Oodubathi",
+    karpooram: "Karpooram",
+    theepetti: "Theepetti",
+    maachis: "Maachis",
+    machis: "Maachis",
+    mombatti: "Mombatti",
+    detergent: "Detergent",
+  });
+
+  const PHRASE_NORMALIZATION = Object.freeze({
+    "toor dal": "Toor Dal",
+    "tur dal": "Toor Dal",
+    "arhar dal": "Arhar Dal",
+    "moong dal": "Moong Dal",
+    "mung dal": "Moong Dal",
+    "urad dal": "Urad Dal",
+    "chana dal": "Chana Dal",
+    "masoor dal": "Masoor Dal",
+    "thuvaram paruppu": "Thuvaram Paruppu",
+    "paasi paruppu": "Paasi Paruppu",
+    "kadalai maavu": "Kadalai Maavu",
+    "kadalai ennai": "Kadalai Ennai",
+    "thengai ennai": "Thengai Ennai",
+    "nalla ennai": "Nalla Ennai",
+    "sarson tel": "Sarson Tel",
+    "kali mirch": "Kali Mirch",
+    "hari mirch": "Hari Mirch",
+    "pachai milagai": "Pachai Milagai",
+    "chai patti": "Chai Patti",
+    "tea thool": "Tea Thool",
+    "kal uppu": "Kal Uppu",
+    "kala namak": "Kala Namak",
+    "match box": "Matchbox",
+    "washing powder": "Washing Powder",
+    "garam masala": "Garam Masala",
+    "sambar powder": "Sambar Powder",
+    "rasam powder": "Rasam Powder",
+    "idli arisi": "Idli Arisi",
+    "ponni arisi": "Ponni Arisi",
+    "basmati rice": "Basmati Rice",
+    "green chilli": "Green Chilli",
+    "red chilli": "Red Chilli",
+    "coconut oil": "Coconut Oil",
+    "mustard oil": "Mustard Oil",
+    "sunflower oil": "Sunflower Oil",
+    "groundnut oil": "Groundnut Oil",
   });
 
   const CURRENCY_WORDS = new Set([
@@ -239,6 +517,9 @@
     "inr",
     "₹",
   ]);
+
+  const RATE_PREFIX_WORDS = new Set(["@", "rate", "price", "each"]);
+  const RATE_SUFFIX_WORDS = new Set(["each", "per"]);
 
   const FILLER_WORDS = new Set([
     "of",
@@ -273,28 +554,42 @@
     "anna",
     "akka",
     "ji",
+    "only",
+    "just",
+    "total",
   ]);
 
   const CONNECTOR_SPLIT_RE =
     /\s*(?:[,;\n\r]+|\band\s+then\b|\band\b|\baur\b|\bplus\b|\bmatrum\b|\bapram\b|\bappuram\b)\s*/i;
 
+  const STUCK_UNIT_RE =
+    /(?<![\d./])(\d+(?:[./]\d+)?)\s*(kilograms|kilogram|kilos|kilo|kgs|kg|grams|gram|grms|grm|gms|gm|gr|g|millilitres|millilitre|milliliters|milliliter|mls|ml|litres|litre|liters|liter|ltrs|ltr|lt|l|packets|packet|pkts|pkt|packs|pack|pouches|pouch|sachets|sachet|pieces|piece|pcs|pc|pis|nos|dozens|dozen|darjan|dazan|dajan|doz|dz|bottles|bottle|btls|btl|botal|bags|bag|boxes|box|bundles|bundle|tins|tin|rupees|rupee|rupaye|roobai|rubai|rs)\b/gi;
+
   function cleanToken(raw) {
+    if (!raw) return "";
+    if (raw === "@") return "@";
+    if (raw === "₹") return "₹";
     return raw
       .toLowerCase()
-      .replace(/^[^\p{L}\p{N}₹.]+|[^\p{L}\p{N}₹.]+$/gu, "")
+      .replace(/^[^\p{L}\p{N}₹@.]+|[^\p{L}\p{N}₹@.]+$/gu, "")
       .replace(/\.+$/g, "");
   }
 
   function tokenize(segment) {
     let normalized = segment
+      .replace(/^\s*(?:\d+[.)]\s+|[-•*]\s+)/, "")
       .replace(/₹\s*/g, " ₹ ")
+      .replace(/@\s*/g, " @ ")
       .replace(/\brs\.?\s*/gi, " rs ")
       .replace(/\binr\s*/gi, " inr ")
       .replace(/\/-\s*/g, " rupees ")
-      .replace(/\b(\d+(?:\.\d+)?)\s*(kg|kgs|kilo|kilos|gm|gms|grams|gram|ml|ltr|ltrs|litres|litre|liters|liter|pkt|pkts|packet|packets|pcs|pc|pieces|piece|rs|rupees|rupaye|roobai)\b/gi, "$1 $2");
+      .replace(STUCK_UNIT_RE, "$1 $2");
 
     // Collapse "half a" / "quarter of" etc.
-    normalized = normalized.replace(/\b(half|quarter|aadha|adha|arai|ara|kaal)\s+(a|an|of)\b/gi, "$1");
+    normalized = normalized.replace(
+      /\b(half|quarter|aadha|adha|arai|ara|kaal)\s+(a|an|of)\b/gi,
+      "$1"
+    );
 
     return normalized
       .split(/\s+/)
@@ -302,19 +597,24 @@
       .filter(Boolean);
   }
 
+  function readSmallNumberWord(raw) {
+    if (!raw) return null;
+    if (/^\d+(?:\.\d+)?$/.test(raw)) return parseFloat(raw);
+    const tok = cleanToken(raw);
+    if (tok && Object.prototype.hasOwnProperty.call(WORD_NUMBERS, tok)) {
+      return WORD_NUMBERS[tok];
+    }
+    return null;
+  }
+
   function readNumberAt(tokens, index) {
     const raw = tokens[index];
     if (!raw) return null;
 
-    // Direct digit number
     if (/^\d+(?:\.\d+)?$/.test(raw)) {
       return { value: parseFloat(raw), length: 1, isDigit: true };
     }
 
-    const tok = cleanToken(raw);
-    if (!tok) return null;
-
-    // "1/2", "1/4", "3/4"
     const fracMatch = raw.match(/^(\d+)\/(\d+)$/);
     if (fracMatch) {
       const num = parseFloat(fracMatch[1]);
@@ -324,20 +624,39 @@
       }
     }
 
-    // Handle "one hundred", "ek sau bees", "rendu nooru", "do sau pachaas"
+    const tok = cleanToken(raw);
+    if (!tok) return null;
+
+    // Handle Hinglish "saade teen" (3.5), "saade char" (4.5), etc.
+    if (tok === "saade" || tok === "sade") {
+      const nextVal = readSmallNumberWord(tokens[index + 1]);
+      if (nextVal !== null && nextVal >= 1 && nextVal < 100 && Number.isInteger(nextVal)) {
+        return { value: nextVal + 0.5, length: 2, isDigit: false };
+      }
+      return null;
+    }
+
+    // Handle "one hundred", "ek sau bees", "rendu nooru", "do hazaar"
     if (Object.prototype.hasOwnProperty.call(WORD_NUMBERS, tok)) {
       let value = WORD_NUMBERS[tok];
       let length = 1;
 
       const nextTok = tokens[index + 1] ? cleanToken(tokens[index + 1]) : "";
-      if (nextTok && HUNDRED_WORDS.has(nextTok) && value > 0 && value < 20) {
+      if (nextTok && THOUSAND_WORDS.has(nextTok) && value > 0 && value < 100) {
+        value = value * 1000;
+        length += 1;
+        const afterThousand = readNumberAt(tokens, index + 2);
+        if (afterThousand && afterThousand.value > 0 && afterThousand.value < 1000) {
+          value += afterThousand.value;
+          length += afterThousand.length;
+        }
+      } else if (nextTok && HUNDRED_WORDS.has(nextTok) && value > 0 && value < 20) {
         value = value * 100;
         length += 1;
         const afterHundred = readSmallNumberWord(tokens[index + 2]);
         if (afterHundred !== null && afterHundred > 0 && afterHundred < 100) {
           value += afterHundred;
           length += 1;
-          // e.g. "ek sau bees paanch" is unlikely, but "ek sau twenty five" is possible
           const afterTens = readSmallNumberWord(tokens[index + 3]);
           if (
             afterHundred >= 20 &&
@@ -364,7 +683,6 @@
       return { value, length, isDigit: false };
     }
 
-    // Standalone "hundred" / "sau" / "nooru"
     if (HUNDRED_WORDS.has(tok)) {
       let value = 100;
       let length = 1;
@@ -376,16 +694,6 @@
       return { value, length, isDigit: false };
     }
 
-    return null;
-  }
-
-  function readSmallNumberWord(raw) {
-    if (!raw) return null;
-    if (/^\d+(?:\.\d+)?$/.test(raw)) return parseFloat(raw);
-    const tok = cleanToken(raw);
-    if (tok && Object.prototype.hasOwnProperty.call(WORD_NUMBERS, tok)) {
-      return WORD_NUMBERS[tok];
-    }
     return null;
   }
 
@@ -410,12 +718,55 @@
     return Math.round(value * 100) / 100;
   }
 
+  function computeLineTotal(quantity, unit, price) {
+    const qty = Number(quantity) || 0;
+    const rate = Number(price) || 0;
+    if (unit === "g" || unit === "ml") {
+      return roundMoney((qty / 1000) * rate);
+    }
+    return roundMoney(qty * rate);
+  }
+
+  function getRateLabel(unit) {
+    if (unit === "kg" || unit === "g") return "Rate (₹/kg)";
+    if (unit === "L" || unit === "ml") return "Rate (₹/L)";
+    if (unit === "dozen") return "Rate (₹/doz)";
+    if (unit === "packet") return "Rate (₹/pkt)";
+    return "Rate (₹)";
+  }
+
   function titleCase(str) {
     return str
       .split(/\s+/)
       .filter(Boolean)
       .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
       .join(" ");
+  }
+
+  function normalizeItemName(nameTokens) {
+    const cleaned = nameTokens
+      .map((t) => t.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ""))
+      .filter(Boolean);
+    if (cleaned.length === 0) return "";
+
+    const out = [];
+    for (let i = 0; i < cleaned.length; i++) {
+      if (i + 1 < cleaned.length) {
+        const pair = `${cleaned[i].toLowerCase()} ${cleaned[i + 1].toLowerCase()}`;
+        if (Object.prototype.hasOwnProperty.call(PHRASE_NORMALIZATION, pair)) {
+          out.push(PHRASE_NORMALIZATION[pair]);
+          i += 1;
+          continue;
+        }
+      }
+      const lower = cleaned[i].toLowerCase();
+      if (Object.prototype.hasOwnProperty.call(ITEM_NORMALIZATION, lower)) {
+        out.push(ITEM_NORMALIZATION[lower]);
+      } else {
+        out.push(titleCase(cleaned[i]));
+      }
+    }
+    return out.join(" ").trim();
   }
 
   function parseSegment(segment) {
@@ -427,55 +778,123 @@
 
     const used = new Array(tokens.length).fill(false);
 
-    // 1. Find explicit currency-marked price first (highest confidence)
+    // 1. Find highest-confidence explicit rate/price markers first
     let price = null;
-    for (let i = 0; i < tokens.length; i++) {
-      if (!isCurrency(tokens[i])) continue;
 
-      // Pattern A: "rs 60" / "₹ 60"
+    // 1a. "@" marker ("@40", "@ 40", "@40 rs")
+    for (let i = 0; i < tokens.length; i++) {
+      if (tokens[i] !== "@") continue;
       const after = readNumberAt(tokens, i + 1);
-      if (after && !getUnit(tokens[i + 1 + after.length])) {
+      if (after) {
         price = after.value;
         used[i] = true;
         for (let k = 0; k < after.length; k++) used[i + 1 + k] = true;
-        // Mark any stray trailing currency marker too
         if (tokens[i + 1 + after.length] && isCurrency(tokens[i + 1 + after.length])) {
           used[i + 1 + after.length] = true;
         }
         break;
       }
+    }
 
-      // Pattern B: "60 rupees" / "60 rupaye" / "60 roobai"
-      if (i > 0) {
-        let start = i - 1;
-        // Walk back up to 4 tokens to catch compound number words like "ek sau bees rupaye"
-        let best = null;
-        for (let back = 1; back <= Math.min(4, i); back++) {
-          const idx = i - back;
-          const candidate = readNumberAt(tokens, idx);
-          if (candidate && idx + candidate.length === i) {
-            best = { idx, candidate };
-          }
-        }
-        if (best) {
-          price = best.candidate.value;
+    // 1b. Currency words ("rs 60", "₹ 60", "60 rupees", "60 rs", "60 rupaye", "60 roobai")
+    if (price === null) {
+      for (let i = 0; i < tokens.length; i++) {
+        if (!isCurrency(tokens[i])) continue;
+
+        const after = readNumberAt(tokens, i + 1);
+        if (after && !getUnit(tokens[i + 1 + after.length])) {
+          price = after.value;
           used[i] = true;
-          for (let k = 0; k < best.candidate.length; k++) {
-            used[best.idx + k] = true;
+          for (let k = 0; k < after.length; k++) used[i + 1 + k] = true;
+          if (tokens[i + 1 + after.length] && isCurrency(tokens[i + 1 + after.length])) {
+            used[i + 1 + after.length] = true;
           }
           break;
+        }
+
+        if (i > 0) {
+          let best = null;
+          for (let back = 1; back <= Math.min(4, i); back++) {
+            const idx = i - back;
+            const candidate = readNumberAt(tokens, idx);
+            if (candidate && idx + candidate.length === i) {
+              best = { idx, candidate };
+            }
+          }
+          if (best) {
+            price = best.candidate.value;
+            used[i] = true;
+            for (let k = 0; k < best.candidate.length; k++) {
+              used[best.idx + k] = true;
+            }
+            break;
+          }
         }
       }
     }
 
-    // 2. Find explicit quantity + unit pair (e.g. "2 kilo", "do kilo", "500 gram", "1 packet")
+    // 1c. Rate keywords ("40 each", "each 40", "rate 40", "40 per kg", "per kg 40")
+    if (price === null) {
+      for (let i = 0; i < tokens.length; i++) {
+        const tok = cleanToken(tokens[i]);
+        if (!RATE_PREFIX_WORDS.has(tok) && !RATE_SUFFIX_WORDS.has(tok)) continue;
+
+        // "40 each" / "40 per kg"
+        if (RATE_SUFFIX_WORDS.has(tok) && i > 0) {
+          let best = null;
+          for (let back = 1; back <= Math.min(4, i); back++) {
+            const idx = i - back;
+            const candidate = readNumberAt(tokens, idx);
+            if (candidate && idx + candidate.length === i && !used[idx]) {
+              best = { idx, candidate };
+            }
+          }
+          if (best) {
+            price = best.candidate.value;
+            used[i] = true;
+            for (let k = 0; k < best.candidate.length; k++) {
+              used[best.idx + k] = true;
+            }
+            if (tok === "per" && i + 1 < tokens.length && getUnit(tokens[i + 1])) {
+              used[i + 1] = true;
+            }
+            break;
+          }
+        }
+
+        // "each 40" / "rate 40" / "price 40"
+        if (RATE_PREFIX_WORDS.has(tok)) {
+          const after = readNumberAt(tokens, i + 1);
+          if (after && !used[i + 1]) {
+            price = after.value;
+            used[i] = true;
+            for (let k = 0; k < after.length; k++) used[i + 1 + k] = true;
+            break;
+          }
+        }
+      }
+    }
+
+    // 2. Find explicit quantity + unit pair (e.g. "2 kilo", "do kilo", "500 gram", "a dozen")
     let qty = null;
     let unit = null;
     for (let i = 0; i < tokens.length; i++) {
       if (used[i]) continue;
+
+      const tok = cleanToken(tokens[i]);
+      if ((tok === "a" || tok === "an") && i + 1 < tokens.length && !used[i + 1]) {
+        const nextUnit = getUnit(tokens[i + 1]);
+        if (nextUnit) {
+          qty = 1;
+          unit = nextUnit;
+          used[i] = true;
+          used[i + 1] = true;
+          break;
+        }
+      }
+
       const num = readNumberAt(tokens, i);
       if (!num) continue;
-      // Ensure none of the number tokens are already used
       let overlaps = false;
       for (let k = 0; k < num.length; k++) {
         if (used[i + k]) overlaps = true;
@@ -495,7 +914,20 @@
       }
     }
 
-    // 3. Collect remaining number spans (not yet marked used)
+    // 2b. Standalone "dozen" / "darjan" / "dazan" with no explicit number -> 1 dozen
+    if (qty === null) {
+      for (let i = 0; i < tokens.length; i++) {
+        if (used[i]) continue;
+        if (getUnit(tokens[i]) === "dozen") {
+          qty = 1;
+          unit = "dozen";
+          used[i] = true;
+          break;
+        }
+      }
+    }
+
+    // 3. Collect remaining number spans
     const remainingNums = [];
     for (let i = 0; i < tokens.length; i++) {
       if (used[i]) continue;
@@ -511,15 +943,13 @@
       i += num.length - 1;
     }
 
-    // 4. Assign price from trailing number if not explicitly tagged with currency
+    // 4. Assign price from trailing number if not explicitly tagged
     if (price === null && remainingNums.length > 0) {
-      // If we have quantity + unit, the last remaining number is almost certainly the price.
       if (qty !== null) {
         const last = remainingNums.pop();
         price = last.value;
         for (let k = 0; k < last.length; k++) used[last.idx + k] = true;
       } else if (remainingNums.length >= 2) {
-        // e.g. "2 soap 30" or "do anda 10"
         const first = remainingNums.shift();
         const last = remainingNums.pop();
         qty = first.value;
@@ -528,7 +958,6 @@
         for (let k = 0; k < first.length; k++) used[first.idx + k] = true;
         for (let k = 0; k < last.length; k++) used[last.idx + k] = true;
       } else if (remainingNums.length === 1) {
-        // e.g. "paal 30" -> qty 1 piece, price 30
         const only = remainingNums.pop();
         price = only.value;
         qty = 1;
@@ -537,7 +966,7 @@
       }
     }
 
-    // 5. If price was found with currency, and we still need quantity
+    // 5. If price was found with a marker and we still need quantity
     if (qty === null) {
       if (remainingNums.length > 0) {
         const first = remainingNums.shift();
@@ -555,13 +984,13 @@
     for (let i = 0; i < tokens.length; i++) {
       if (used[i]) continue;
       const tok = cleanToken(tokens[i]);
-      if (!tok) continue;
+      if (!tok || tok === "@") continue;
       if (isCurrency(tok)) continue;
       if (FILLER_WORDS.has(tok)) continue;
-      nameTokens.push(tokens[i].replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ""));
+      nameTokens.push(tokens[i]);
     }
 
-    const itemName = titleCase(nameTokens.join(" ").trim());
+    const itemName = normalizeItemName(nameTokens);
 
     if (!itemName || price === null || Number.isNaN(price) || price < 0 || qty <= 0) {
       return null;
@@ -569,13 +998,14 @@
 
     const cleanQty = roundQty(qty);
     const cleanPrice = roundMoney(price);
+    const cleanUnit = unit || "piece";
 
     return {
       item: itemName,
       quantity: cleanQty,
-      unit: unit || "piece",
+      unit: cleanUnit,
       price: cleanPrice,
-      lineTotal: roundMoney(cleanQty * cleanPrice),
+      lineTotal: computeLineTotal(cleanQty, cleanUnit, cleanPrice),
     };
   }
 
@@ -628,6 +1058,8 @@
   return {
     parseBillText,
     parseSegment,
+    computeLineTotal,
+    getRateLabel,
     buildReminderText,
     formatRupees,
     roundMoney,

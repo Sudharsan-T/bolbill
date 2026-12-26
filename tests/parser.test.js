@@ -1,6 +1,12 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { parseBillText, buildReminderText, formatRupees } = require("../parser.js");
+const {
+  parseBillText,
+  computeLineTotal,
+  getRateLabel,
+  buildReminderText,
+  formatRupees,
+} = require("../parser.js");
 
 test("parses Tanglish digit example accurately", () => {
   const result = parseBillText("2 kilo arisi 60 rupees, 1 litre paal 30");
@@ -45,8 +51,10 @@ test("parses Hinglish word example accurately", () => {
 });
 
 test("supports Tanglish number words and fractions", () => {
-  const result = parseBillText("rendu kilo sakkarai 45 roobai, arai kilo paruppu 120");
-  assert.equal(result.items.length, 2);
+  const result = parseBillText(
+    "rendu kilo sakkarai 45 roobai, arai kilo paruppu 120, onnarai kilo thakkali 40"
+  );
+  assert.equal(result.items.length, 3);
   assert.deepEqual(result.items[0], {
     item: "Sakkarai",
     quantity: 2,
@@ -61,12 +69,21 @@ test("supports Tanglish number words and fractions", () => {
     price: 120,
     lineTotal: 60,
   });
-  assert.equal(result.total, 150);
+  assert.deepEqual(result.items[2], {
+    item: "Thakkali",
+    quantity: 1.5,
+    unit: "kg",
+    price: 40,
+    lineTotal: 60,
+  });
+  assert.equal(result.total, 210);
 });
 
-test("supports Hinglish number words, dedh, dhai, and saat vs saath", () => {
-  const result = parseBillText("dedh kilo cheeni 40 rupaye, dhai litre tel 100, saat packet biscuit saath");
-  assert.equal(result.items.length, 3);
+test("supports Hinglish number words, dedh, dhai, saade, paune, and saat vs saath", () => {
+  const result = parseBillText(
+    "dedh kilo cheeni 40 rupaye, dhai litre tel 100, saat packet biscuit saath, saade teen kilo aloo 30, paune kilo pyaaz 60"
+  );
+  assert.equal(result.items.length, 5);
   assert.equal(result.items[0].quantity, 1.5);
   assert.equal(result.items[0].unit, "kg");
   assert.equal(result.items[0].price, 40);
@@ -81,31 +98,171 @@ test("supports Hinglish number words, dedh, dhai, and saat vs saath", () => {
   assert.equal(result.items[2].unit, "packet");
   assert.equal(result.items[2].price, 60);
   assert.equal(result.items[2].lineTotal, 420);
-  assert.equal(result.total, 730);
+
+  assert.equal(result.items[3].quantity, 3.5);
+  assert.equal(result.items[3].price, 30);
+  assert.equal(result.items[3].lineTotal, 105);
+
+  assert.equal(result.items[4].quantity, 0.75);
+  assert.equal(result.items[4].price, 60);
+  assert.equal(result.items[4].lineTotal, 45);
+  assert.equal(result.total, 880);
 });
 
-test("supports gram, ml, packet, piece and currency symbols", () => {
+test("supports gram and ml using per kg and per litre math", () => {
   const result = parseBillText("250 gram tea rs 80, 500 ml oil ₹75, 3 piece soap 25/-");
   assert.equal(result.items.length, 3);
   assert.equal(result.items[0].unit, "g");
   assert.equal(result.items[0].price, 80);
+  assert.equal(result.items[0].lineTotal, 20);
+
   assert.equal(result.items[1].unit, "ml");
   assert.equal(result.items[1].price, 75);
+  assert.equal(result.items[1].lineTotal, 37.5);
+
   assert.equal(result.items[2].unit, "piece");
   assert.equal(result.items[2].price, 25);
   assert.equal(result.items[2].lineTotal, 75);
+  assert.equal(result.total, 132.5);
+
+  assert.equal(computeLineTotal(500, "g", 120), 60);
+  assert.equal(computeLineTotal(250, "ml", 160), 40);
+  assert.equal(getRateLabel("g"), "Rate (₹/kg)");
+  assert.equal(getRateLabel("ml"), "Rate (₹/L)");
 });
 
-test("supports item before quantity and connector words", () => {
-  const result = parseBillText("arisi 2 kilo 60 aur paal 1 litre 30");
-  assert.equal(result.items.length, 2);
+test("supports @ rate, each, per kg, dozen, and stuck units", () => {
+  const result = parseBillText(
+    "2kg arisi @60, soap 40 each 3 piece, 1 dozen muttai 72, dozen kela 60, 500g cheeni 44, sugar 50 per kg 2 kg, 2pkt megi 14 each"
+  );
+  assert.equal(result.unparsed.length, 0);
+  assert.equal(result.items.length, 7);
+
+  assert.deepEqual(result.items[0], {
+    item: "Arisi",
+    quantity: 2,
+    unit: "kg",
+    price: 60,
+    lineTotal: 120,
+  });
+  assert.deepEqual(result.items[1], {
+    item: "Soap",
+    quantity: 3,
+    unit: "piece",
+    price: 40,
+    lineTotal: 120,
+  });
+  assert.deepEqual(result.items[2], {
+    item: "Muttai",
+    quantity: 1,
+    unit: "dozen",
+    price: 72,
+    lineTotal: 72,
+  });
+  assert.deepEqual(result.items[3], {
+    item: "Kela",
+    quantity: 1,
+    unit: "dozen",
+    price: 60,
+    lineTotal: 60,
+  });
+  assert.deepEqual(result.items[4], {
+    item: "Cheeni",
+    quantity: 500,
+    unit: "g",
+    price: 44,
+    lineTotal: 22,
+  });
+  assert.deepEqual(result.items[5], {
+    item: "Sugar",
+    quantity: 2,
+    unit: "kg",
+    price: 50,
+    lineTotal: 100,
+  });
+  assert.deepEqual(result.items[6], {
+    item: "Maggi",
+    quantity: 2,
+    unit: "packet",
+    price: 14,
+    lineTotal: 28,
+  });
+  assert.equal(result.total, 522);
+});
+
+test("normalizes common kirana spellings across English, Tanglish, and Hinglish", () => {
+  const result = parseBillText(
+    "2 kg arshi 60, 1 kg parupu 120, 2 pkt biscut @10, 500g chaval 70, 1 btl coconut oil 180, 1 pkt toor dal 130, 1 pkt aata 55"
+  );
+  assert.equal(result.unparsed.length, 0);
+  assert.deepEqual(
+    result.items.map((i) => i.item),
+    ["Arisi", "Paruppu", "Biscuit", "Chawal", "Coconut Oil", "Toor Dal", "Atta"]
+  );
+  assert.equal(result.items[4].unit, "bottle");
+  assert.equal(result.total, 660);
+});
+
+test("supports a kilo, decimal stuck units, and spaced @ rates", () => {
+  const result = parseBillText(
+    "a kilo rice 60, 1.5L milk 54, 2 kg sugar @ 40, 500ml oil rs 160, 2 kg dal 110 rupees each"
+  );
+  assert.equal(result.unparsed.length, 0);
+  assert.equal(result.items.length, 5);
+  assert.deepEqual(result.items[0], {
+    item: "Rice",
+    quantity: 1,
+    unit: "kg",
+    price: 60,
+    lineTotal: 60,
+  });
+  assert.equal(result.items[1].quantity, 1.5);
+  assert.equal(result.items[1].unit, "L");
+  assert.equal(result.items[1].lineTotal, 81);
+  assert.equal(result.items[2].price, 40);
+  assert.equal(result.items[2].lineTotal, 80);
+  assert.equal(result.items[3].quantity, 500);
+  assert.equal(result.items[3].unit, "ml");
+  assert.equal(result.items[3].lineTotal, 80);
+  assert.equal(result.items[4].price, 110);
+  assert.equal(result.items[4].lineTotal, 220);
+  assert.equal(result.total, 521);
+});
+
+test("handles zero-noise edge cases cleanly", () => {
+  const result = parseBillText("40 rupees only, 2 kg, paal 32");
+  assert.equal(result.items.length, 1);
+  assert.equal(result.items[0].item, "Paal");
+  assert.equal(result.items[0].price, 32);
+  assert.equal(result.unparsed.length, 2);
+});
+
+test("supports item before quantity, connector words, fractions, and bullets", () => {
+  const result = parseBillText("1) arisi 2 kilo 60 aur paal 1 litre 30\n- 1/2 kg sugar 44");
+  assert.equal(result.items.length, 3);
   assert.equal(result.items[0].item, "Arisi");
   assert.equal(result.items[0].quantity, 2);
   assert.equal(result.items[0].price, 60);
   assert.equal(result.items[1].item, "Paal");
   assert.equal(result.items[1].quantity, 1);
   assert.equal(result.items[1].price, 30);
-  assert.equal(result.total, 150);
+  assert.equal(result.items[2].item, "Sugar");
+  assert.equal(result.items[2].quantity, 0.5);
+  assert.equal(result.items[2].price, 44);
+  assert.equal(result.items[2].lineTotal, 22);
+  assert.equal(result.total, 172);
+});
+
+test("supports rates in words and darjan alias", () => {
+  const result = parseBillText("1 darjan anda seventy, 2 packet chai patti ek sau bees rupaye");
+  assert.equal(result.unparsed.length, 0);
+  assert.equal(result.items[0].unit, "dozen");
+  assert.equal(result.items[0].price, 70);
+  assert.equal(result.items[0].lineTotal, 70);
+  assert.equal(result.items[1].item, "Chai Patti");
+  assert.equal(result.items[1].price, 120);
+  assert.equal(result.items[1].lineTotal, 240);
+  assert.equal(result.total, 310);
 });
 
 test("handles empty input and reports unparsed text", () => {

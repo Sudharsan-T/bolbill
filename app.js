@@ -1,16 +1,34 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "bolbill_udhaar_v1";
+  const UDHAAR_STORAGE_KEY = "bolbill_udhaar_v1";
+  const PAID_STORAGE_KEY = "bolbill_paid_v1";
+
   const SAMPLES = {
-    tanglish: "2 kilo arisi 60 rupees, 1 litre paal 30, arai kilo paruppu 120",
-    hinglish: "do kilo chawal 60 rupaye, ek litre doodh 30, aadha kilo daal 120",
+    tanglish:
+      "2 kg arisi @60, 1L paal 30, 500g paruppu 120, 2 packet biscuit 20 each",
+    hinglish:
+      "do kilo chawal 60 rupaye, ek litre doodh 30, 500g daal 120, 2 packet biscuit 20 each",
   };
+
   const PLACEHOLDERS = {
-    tanglish: "Example: 2 kilo arisi 60 rupees, 1 litre paal 30",
-    hinglish: "Example: do kilo chawal 60 rupaye, ek litre doodh 30",
+    tanglish: "Example: 2 kilo arisi @60, 1 litre paal 30, 500g paruppu 120",
+    hinglish: "Example: do kilo chawal 60 rupaye, ek litre doodh 30, 500g daal 120",
   };
-  const UNITS = ["kg", "g", "L", "ml", "packet", "piece", "dozen", "bottle", "bag", "box", "bundle"];
+
+  const UNITS = [
+    "kg",
+    "g",
+    "L",
+    "ml",
+    "packet",
+    "piece",
+    "dozen",
+    "bottle",
+    "bag",
+    "box",
+    "bundle",
+  ];
 
   const parser = window.BolbillParser;
   if (!parser) {
@@ -21,7 +39,8 @@
     lang: "tanglish",
     billItems: [],
     isSample: false,
-    udhaarEntries: loadUdhaar(),
+    udhaarEntries: loadList(UDHAAR_STORAGE_KEY),
+    paidEntries: loadList(PAID_STORAGE_KEY),
     reminderEditedManually: false,
     nextId: 1,
   };
@@ -32,7 +51,12 @@
 
   const els = {
     langBtns: Array.from(document.querySelectorAll(".lang-btn")),
+    exampleChips: Array.from(document.querySelectorAll(".example-chip")),
     sampleBtn: document.getElementById("sampleBtn"),
+    todayTotal: document.getElementById("todayTotal"),
+    todaySub: document.getElementById("todaySub"),
+    totalPending: document.getElementById("totalPending"),
+    pendingSub: document.getElementById("pendingSub"),
     speakBtn: document.getElementById("speakBtn"),
     speakBtnLabel: document.getElementById("speakBtnLabel"),
     voiceStatus: document.getElementById("voiceStatus"),
@@ -40,14 +64,16 @@
     parseBtn: document.getElementById("parseBtn"),
     clearInputBtn: document.getElementById("clearInputBtn"),
     unparsedBox: document.getElementById("unparsedBox"),
+    billSection: document.getElementById("billSection"),
     addLineBtn: document.getElementById("addLineBtn"),
     sampleBanner: document.getElementById("sampleBanner"),
     removeSampleBtn: document.getElementById("removeSampleBtn"),
     billEmpty: document.getElementById("billEmpty"),
     billList: document.getElementById("billList"),
+    billItemCount: document.getElementById("billItemCount"),
     grandTotal: document.getElementById("grandTotal"),
+    savePaidBtn: document.getElementById("savePaidBtn"),
     clearBillBtn: document.getElementById("clearBillBtn"),
-    totalPending: document.getElementById("totalPending"),
     customerNameInput: document.getElementById("customerNameInput"),
     customerSuggestions: document.getElementById("customerSuggestions"),
     saveUdhaarBtn: document.getElementById("saveUdhaarBtn"),
@@ -59,6 +85,7 @@
     reminderText: document.getElementById("reminderText"),
     speakReminderBtn: document.getElementById("speakReminderBtn"),
     stopSpeakBtn: document.getElementById("stopSpeakBtn"),
+    shareReminderBtn: document.getElementById("shareReminderBtn"),
     copyReminderBtn: document.getElementById("copyReminderBtn"),
     ttsStatus: document.getElementById("ttsStatus"),
     toast: document.getElementById("toast"),
@@ -69,9 +96,9 @@
     return `item-${Date.now()}-${state.nextId}`;
   }
 
-  function loadUdhaar() {
+  function loadList(storageKey) {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(storageKey);
       if (!raw) return [];
       const parsed = JSON.parse(raw);
       return Array.isArray(parsed) ? parsed : [];
@@ -80,9 +107,9 @@
     }
   }
 
-  function saveUdhaarToStorage() {
+  function saveList(storageKey, data) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.udhaarEntries));
+      localStorage.setItem(storageKey, JSON.stringify(data));
     } catch {
       showToast("Could not save to browser storage.");
     }
@@ -98,9 +125,21 @@
   }
 
   function escapeHtml(text) {
-    const div = document.createElement("div");
-    div.textContent = String(text);
-    return div.innerHTML;
+    return String(text)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function localDateKey(iso) {
+    const d = iso ? new Date(iso) : new Date();
+    if (Number.isNaN(d.getTime())) return "";
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
   }
 
   function setLanguage(lang) {
@@ -117,7 +156,10 @@
 
   function getBillTotal() {
     return parser.roundMoney(
-      state.billItems.reduce((sum, item) => sum + item.quantity * item.price, 0)
+      state.billItems.reduce(
+        (sum, item) => sum + parser.computeLineTotal(item.quantity, item.unit, item.price),
+        0
+      )
     );
   }
 
@@ -147,6 +189,31 @@
     );
   }
 
+  function getTodayStats() {
+    const today = localDateKey();
+    let total = 0;
+    let count = 0;
+
+    for (const entry of state.udhaarEntries) {
+      if (localDateKey(entry.createdAt) === today) {
+        total += Number(entry.amount || 0);
+        count += 1;
+      }
+    }
+
+    for (const entry of state.paidEntries) {
+      if (localDateKey(entry.createdAt) === today) {
+        total += Number(entry.amount || 0);
+        count += 1;
+      }
+    }
+
+    return {
+      total: parser.roundMoney(total),
+      count,
+    };
+  }
+
   function formatDateShort(iso) {
     try {
       const d = new Date(iso);
@@ -160,7 +227,27 @@
     }
   }
 
-  function parseInputIntoBill(isSampleLoad) {
+  function updateSummaryStats() {
+    const today = getTodayStats();
+    els.todayTotal.textContent = `₹${parser.formatRupees(today.total)}`;
+    els.todaySub.textContent =
+      today.count === 1 ? "1 bill today" : `${today.count} bills today`;
+
+    const groups = getPendingGroups();
+    const totalPending = parser.roundMoney(
+      groups.reduce((sum, g) => sum + g.total, 0)
+    );
+    els.totalPending.textContent = `₹${parser.formatRupees(totalPending)}`;
+    if (groups.length === 0) {
+      els.pendingSub.textContent = "All clear";
+    } else if (groups.length === 1) {
+      els.pendingSub.textContent = "1 customer pending";
+    } else {
+      els.pendingSub.textContent = `${groups.length} customers pending`;
+    }
+  }
+
+  function parseInputIntoBill(isSampleLoad, shouldScroll) {
     const text = els.orderInput.value.trim();
     if (!text) {
       showToast("Speak or type an item first.");
@@ -172,7 +259,7 @@
     if (result.items.length === 0) {
       els.unparsedBox.hidden = false;
       els.unparsedBox.textContent =
-        "Could not read an item and rate yet. Try something like: 2 kilo arisi 60 rupees";
+        "Could not read an item and rate yet. Try: 2 kilo arisi @60, 1 litre paal 30";
       return;
     }
 
@@ -196,14 +283,18 @@
     renderBill();
     showToast(
       isSampleLoad
-        ? "Sample bill ready. Not saved to udhaar."
+        ? `Sample bill loaded (₹${parser.formatRupees(result.total)}).`
         : `Bill ready with ${result.items.length} item${result.items.length === 1 ? "" : "s"}.`
     );
+
+    if (shouldScroll && window.innerWidth < 900) {
+      els.billSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
 
   function loadSampleBill() {
     els.orderInput.value = SAMPLES[state.lang];
-    parseInputIntoBill(true);
+    parseInputIntoBill(true, true);
   }
 
   function clearBill() {
@@ -224,8 +315,16 @@
     });
     state.isSample = false;
     renderBill();
-    const lastInput = els.billList.querySelector(".bill-row:last-child .bill-item-name");
+    const lastInput = els.billList.querySelector(
+      ".bill-row:last-child .bill-item-name"
+    );
     if (lastInput) lastInput.focus();
+  }
+
+  function updateBillTotalsOnly() {
+    const count = state.billItems.length;
+    els.billItemCount.textContent = count === 1 ? "1 item" : `${count} items`;
+    els.grandTotal.textContent = `₹${parser.formatRupees(getBillTotal())}`;
   }
 
   function renderBill() {
@@ -237,7 +336,8 @@
 
     els.billList.innerHTML = "";
     for (const row of state.billItems) {
-      const lineTotal = parser.roundMoney(row.quantity * row.price);
+      const lineTotal = parser.computeLineTotal(row.quantity, row.unit, row.price);
+      const rateLabel = parser.getRateLabel(row.unit);
       const unitOptions = UNITS.includes(row.unit)
         ? UNITS
         : [row.unit, ...UNITS];
@@ -259,7 +359,7 @@
         </div>
         <div class="bill-controls">
           <div class="mini-field">
-            <label>Quantity</label>
+            <label>Qty</label>
             <input type="number" min="0" step="any" data-field="quantity" value="${escapeHtml(row.quantity)}" aria-label="Quantity">
           </div>
           <div class="mini-field">
@@ -274,8 +374,8 @@
             </select>
           </div>
           <div class="mini-field">
-            <label>Rate (₹)</label>
-            <input type="number" min="0" step="any" data-field="price" value="${escapeHtml(row.price)}" aria-label="Rate in rupees">
+            <label data-role="rate-label">${escapeHtml(rateLabel)}</label>
+            <input type="number" min="0" step="any" data-field="price" value="${escapeHtml(row.price)}" aria-label="${escapeHtml(rateLabel)}">
           </div>
           <div class="bill-line-total-box">
             <div class="bill-line-total-label">Line total</div>
@@ -286,20 +386,61 @@
       els.billList.appendChild(el);
     }
 
-    els.grandTotal.textContent = `₹${parser.formatRupees(getBillTotal())}`;
+    updateBillTotalsOnly();
   }
 
-  function saveUdhaar() {
-    const customer = els.customerNameInput.value.trim();
+  function getValidBillData() {
     const validItems = state.billItems.filter(
       (item) => item.item.trim() && item.quantity > 0 && item.price >= 0
     );
     const total = parser.roundMoney(
-      validItems.reduce((sum, item) => sum + item.quantity * item.price, 0)
+      validItems.reduce(
+        (sum, item) => sum + parser.computeLineTotal(item.quantity, item.unit, item.price),
+        0
+      )
     );
+    const itemsSummary = validItems
+      .map((i) => `${i.quantity} ${i.unit} ${i.item.trim()}`)
+      .join(", ");
+    return { validItems, total, itemsSummary };
+  }
+
+  function resetDraftAfterSave() {
+    state.billItems = [];
+    state.isSample = false;
+    els.orderInput.value = "";
+    els.unparsedBox.hidden = true;
+    els.unparsedBox.textContent = "";
+    renderBill();
+  }
+
+  function savePaidBill() {
+    const { total, itemsSummary } = getValidBillData();
+    if (state.billItems.length === 0 || total <= 0) {
+      showToast("Add bill items with a rate first.");
+      return;
+    }
+
+    const entry = {
+      id: `paid-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      amount: total,
+      createdAt: new Date().toISOString(),
+      itemsSummary,
+    };
+
+    state.paidEntries.unshift(entry);
+    saveList(PAID_STORAGE_KEY, state.paidEntries);
+    resetDraftAfterSave();
+    updateSummaryStats();
+    showToast(`Saved ₹${parser.formatRupees(total)} paid bill for today.`);
+  }
+
+  function saveUdhaar() {
+    const customer = els.customerNameInput.value.trim();
+    const { total, itemsSummary } = getValidBillData();
 
     if (state.billItems.length === 0 || total <= 0) {
-      showToast("Add bill items with a price before saving udhaar.");
+      showToast("Add bill items with a rate before saving udhaar.");
       return;
     }
 
@@ -315,24 +456,15 @@
       amount: total,
       createdAt: new Date().toISOString(),
       paid: false,
-      itemsSummary: validItems
-        .map((i) => `${i.quantity} ${i.unit} ${i.item}`)
-        .join(", "),
+      itemsSummary,
     };
 
     state.udhaarEntries.unshift(entry);
-    saveUdhaarToStorage();
+    saveList(UDHAAR_STORAGE_KEY, state.udhaarEntries);
 
-    // Reset draft bill for next customer
-    state.billItems = [];
-    state.isSample = false;
-    els.orderInput.value = "";
-    els.unparsedBox.hidden = true;
     els.customerNameInput.value = "";
-    renderBill();
+    resetDraftAfterSave();
     renderUdhaar();
-
-    // Pre-fill reminder for the customer just saved
     selectReminderCustomer(customer);
     showToast(`Saved ₹${parser.formatRupees(total)} udhaar for ${customer}.`);
   }
@@ -350,7 +482,7 @@
     }
     if (changed === 0) return;
 
-    saveUdhaarToStorage();
+    saveList(UDHAAR_STORAGE_KEY, state.udhaarEntries);
     renderUdhaar();
 
     if (els.reminderNameInput.value.trim().toLowerCase() === customerKey) {
@@ -377,11 +509,8 @@
   }
 
   function renderUdhaar() {
+    updateSummaryStats();
     const groups = getPendingGroups();
-    const totalPending = parser.roundMoney(
-      groups.reduce((sum, g) => sum + g.total, 0)
-    );
-    els.totalPending.textContent = `₹${parser.formatRupees(totalPending)}`;
 
     // Customer autocomplete datalist
     const seenNames = new Set();
@@ -410,7 +539,7 @@
       els.reminderCustomerSelect.value = prevSelected;
     }
 
-    // List cards
+    // Pending customer cards
     const hasPending = groups.length > 0;
     els.udhaarEmpty.hidden = hasPending;
     els.customerList.hidden = !hasPending;
@@ -443,7 +572,7 @@
             .join("")}
         </div>
         <div class="customer-actions">
-          <button type="button" class="btn btn-soft btn-sm" data-action="remind">Write reminder</button>
+          <button type="button" class="btn btn-soft btn-sm" data-action="remind">Remind</button>
           <button type="button" class="btn btn-green btn-sm" data-action="paid">Mark paid</button>
         </div>
       `;
@@ -465,10 +594,10 @@
 
     if (!SpeechRec) {
       els.speakBtn.disabled = true;
-      els.speakBtnLabel.textContent = "Voice not available here";
+      els.speakBtnLabel.textContent = "Voice unavailable here";
       els.voiceStatus.className = "voice-status warn";
       els.voiceStatus.textContent =
-        "This browser does not support voice input. Typing below always works.";
+        "This browser has no built-in voice input. Type items below or tap an example chip.";
       return;
     }
 
@@ -484,7 +613,7 @@
       els.voiceStatus.textContent =
         state.lang === "hinglish"
           ? "Speak Hinglish items now, like: do kilo chawal 60 rupaye"
-          : "Speak Tanglish items now, like: 2 kilo arisi 60 rupees";
+          : "Speak Tanglish items now, like: 2 kilo arisi @60";
     };
 
     recognition.onresult = (event) => {
@@ -499,11 +628,13 @@
       els.voiceStatus.className = "voice-status warn";
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
         els.voiceStatus.textContent =
-          "Mic permission was blocked. Allow microphone access or type items below.";
+          "Mic permission was blocked. Allow mic access or type items below.";
       } else if (event.error === "no-speech") {
-        els.voiceStatus.textContent = "Did not hear speech. Try again or type below.";
+        els.voiceStatus.textContent =
+          "Did not hear speech. Try again or type items below.";
       } else {
-        els.voiceStatus.textContent = "Voice stopped. You can try again or type below.";
+        els.voiceStatus.textContent =
+          "Voice stopped. Try again or type items below.";
       }
     };
 
@@ -518,7 +649,7 @@
           : "";
       }
       if (els.orderInput.value.trim()) {
-        parseInputIntoBill(false);
+        parseInputIntoBill(false, false);
       }
     };
   }
@@ -534,7 +665,8 @@
       recognition.start();
     } catch {
       els.voiceStatus.className = "voice-status warn";
-      els.voiceStatus.textContent = "Could not start mic. Please try again or type below.";
+      els.voiceStatus.textContent =
+        "Could not start mic. Try again or type items below.";
     }
   }
 
@@ -549,7 +681,7 @@
     if (!("speechSynthesis" in window)) {
       els.ttsStatus.className = "voice-status warn";
       els.ttsStatus.textContent =
-        "This browser cannot read text aloud. Use Copy text instead.";
+        "This browser cannot read text aloud. Use Share or Copy text instead.";
       return;
     }
 
@@ -592,7 +724,8 @@
     utterance.onerror = () => {
       els.stopSpeakBtn.hidden = true;
       els.ttsStatus.className = "voice-status warn";
-      els.ttsStatus.textContent = "Could not speak in this browser. Use Copy text instead.";
+      els.ttsStatus.textContent =
+        "Could not speak in this browser. Use Share or Copy text instead.";
     };
 
     window.speechSynthesis.speak(utterance);
@@ -607,17 +740,74 @@
     els.ttsStatus.textContent = "";
   }
 
+  async function writeTextToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        // Fall through to execCommand fallback
+      }
+    }
+    els.reminderText.select();
+    try {
+      return document.execCommand("copy");
+    } catch {
+      return false;
+    }
+  }
+
   async function copyReminder() {
     const text = els.reminderText.value.trim();
     if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      showToast("Reminder copied.");
-    } catch {
-      els.reminderText.select();
-      document.execCommand("copy");
-      showToast("Reminder copied.");
+    const copied = await writeTextToClipboard(text);
+    showToast(copied ? "Reminder copied." : "Select the message and copy it.");
+  }
+
+  async function shareReminder() {
+    const text = els.reminderText.value.trim();
+    if (!text) return;
+
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: "Bolbill payment reminder",
+          text,
+        });
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          return;
+        }
+        // Fall through to clipboard copy fallback
+      }
     }
+
+    const copied = await writeTextToClipboard(text);
+    showToast(
+      copied
+        ? "Share not available here. Reminder copied instead."
+        : "Share not available here. Copy the message above."
+    );
+  }
+
+  function refreshRowDisplay(rowEl, row) {
+    const rateLabel = parser.getRateLabel(row.unit);
+    const rateLabelEl = rowEl.querySelector("[data-role='rate-label']");
+    if (rateLabelEl) {
+      rateLabelEl.textContent = rateLabel;
+    }
+    const priceInput = rowEl.querySelector("[data-field='price']");
+    if (priceInput) {
+      priceInput.setAttribute("aria-label", rateLabel);
+    }
+    const lineTotalEl = rowEl.querySelector(".bill-line-total");
+    if (lineTotalEl) {
+      lineTotalEl.textContent = `₹${parser.formatRupees(
+        parser.computeLineTotal(row.quantity, row.unit, row.price)
+      )}`;
+    }
+    updateBillTotalsOnly();
   }
 
   // Event listeners
@@ -625,9 +815,19 @@
     btn.addEventListener("click", () => setLanguage(btn.dataset.lang));
   });
 
+  els.exampleChips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const lang = chip.dataset.lang || "tanglish";
+      const example = chip.dataset.example || "";
+      setLanguage(lang);
+      els.orderInput.value = example;
+      parseInputIntoBill(false, true);
+    });
+  });
+
   els.sampleBtn.addEventListener("click", loadSampleBill);
   els.speakBtn.addEventListener("click", toggleListening);
-  els.parseBtn.addEventListener("click", () => parseInputIntoBill(false));
+  els.parseBtn.addEventListener("click", () => parseInputIntoBill(false, true));
   els.clearInputBtn.addEventListener("click", () => {
     els.orderInput.value = "";
     els.unparsedBox.hidden = true;
@@ -637,7 +837,7 @@
   els.orderInput.addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
       event.preventDefault();
-      parseInputIntoBill(false);
+      parseInputIntoBill(false, true);
     }
   });
 
@@ -645,16 +845,16 @@
   els.removeSampleBtn.addEventListener("click", () => {
     clearBill();
     els.orderInput.value = "";
-    showToast("Sample bill removed.");
+    showToast("Sample bill cleared.");
   });
   els.clearBillBtn.addEventListener("click", clearBill);
+  els.savePaidBtn.addEventListener("click", savePaidBill);
 
   els.billList.addEventListener("input", (event) => {
     const target = event.target;
     const rowEl = target.closest(".bill-row");
     if (!rowEl) return;
-    const id = rowEl.dataset.id;
-    const row = state.billItems.find((item) => item.id === id);
+    const row = state.billItems.find((item) => item.id === rowEl.dataset.id);
     if (!row) return;
 
     const field = target.dataset.field;
@@ -668,11 +868,7 @@
       row.unit = target.value;
     }
 
-    const lineTotalEl = rowEl.querySelector(".bill-line-total");
-    if (lineTotalEl) {
-      lineTotalEl.textContent = `₹${parser.formatRupees(row.quantity * row.price)}`;
-    }
-    els.grandTotal.textContent = `₹${parser.formatRupees(getBillTotal())}`;
+    refreshRowDisplay(rowEl, row);
   });
 
   els.billList.addEventListener("change", (event) => {
@@ -683,6 +879,7 @@
     const row = state.billItems.find((item) => item.id === rowEl.dataset.id);
     if (!row) return;
     row.unit = target.value;
+    refreshRowDisplay(rowEl, row);
   });
 
   els.billList.addEventListener("click", (event) => {
@@ -739,6 +936,7 @@
 
   els.speakReminderBtn.addEventListener("click", speakReminder);
   els.stopSpeakBtn.addEventListener("click", stopSpeaking);
+  els.shareReminderBtn.addEventListener("click", shareReminder);
   els.copyReminderBtn.addEventListener("click", copyReminder);
 
   // Initial render
