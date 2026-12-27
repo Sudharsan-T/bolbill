@@ -124,6 +124,20 @@
     }, 2600);
   }
 
+  function prefersReducedMotion() {
+    return (
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }
+
+  function scrollIntoViewRespectingMotion(el, block) {
+    el.scrollIntoView({
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+      block,
+    });
+  }
+
   function escapeHtml(text) {
     return String(text)
       .replace(/&/g, "&amp;")
@@ -287,8 +301,8 @@
         : `Bill ready with ${result.items.length} item${result.items.length === 1 ? "" : "s"}.`
     );
 
-    if (shouldScroll && window.innerWidth < 900) {
-      els.billSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (shouldScroll && window.innerWidth < 920) {
+      scrollIntoViewRespectingMotion(els.billSection, "start");
     }
   }
 
@@ -335,36 +349,45 @@
     els.sampleBanner.hidden = !state.isSample;
 
     els.billList.innerHTML = "";
-    for (const row of state.billItems) {
+    state.billItems.forEach((row, index) => {
       const lineTotal = parser.computeLineTotal(row.quantity, row.unit, row.price);
       const rateLabel = parser.getRateLabel(row.unit);
       const unitOptions = UNITS.includes(row.unit)
         ? UNITS
         : [row.unit, ...UNITS];
+      const safeId = escapeHtml(row.id);
+      const rowNum = String(index + 1).padStart(2, "0");
 
       const el = document.createElement("div");
       el.className = "bill-row";
       el.dataset.id = row.id;
       el.innerHTML = `
         <div class="bill-row-top">
+          <span class="bill-row-index" aria-hidden="true">${rowNum}</span>
           <input
             type="text"
+            id="${safeId}-item"
             class="bill-item-name"
             data-field="item"
             value="${escapeHtml(row.item)}"
             placeholder="Item name"
             aria-label="Item name"
           >
-          <button type="button" class="btn btn-danger-soft btn-sm" data-action="remove" aria-label="Remove item">Remove</button>
+          <button type="button" class="btn btn-danger-soft btn-pill btn-sm bill-remove-btn" data-action="remove" aria-label="Remove item">
+            <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12"/>
+            </svg>
+            <span class="btn-label-hide-xs">Remove</span>
+          </button>
         </div>
         <div class="bill-controls">
           <div class="mini-field">
-            <label>Qty</label>
-            <input type="number" min="0" step="any" data-field="quantity" value="${escapeHtml(row.quantity)}" aria-label="Quantity">
+            <label for="${safeId}-qty">Qty</label>
+            <input id="${safeId}-qty" class="money-figure" type="number" min="0" step="any" data-field="quantity" value="${escapeHtml(row.quantity)}" aria-label="Quantity">
           </div>
           <div class="mini-field">
-            <label>Unit</label>
-            <select data-field="unit" aria-label="Unit">
+            <label for="${safeId}-unit">Unit</label>
+            <select id="${safeId}-unit" data-field="unit" aria-label="Unit">
               ${unitOptions
                 .map(
                   (u) =>
@@ -373,9 +396,9 @@
                 .join("")}
             </select>
           </div>
-          <div class="mini-field">
-            <label data-role="rate-label">${escapeHtml(rateLabel)}</label>
-            <input type="number" min="0" step="any" data-field="price" value="${escapeHtml(row.price)}" aria-label="${escapeHtml(rateLabel)}">
+          <div class="mini-field bill-rate-field">
+            <label for="${safeId}-price" data-role="rate-label">${escapeHtml(rateLabel)}</label>
+            <input id="${safeId}-price" class="money-figure" type="number" min="0" step="any" data-field="price" value="${escapeHtml(row.price)}" aria-label="${escapeHtml(rateLabel)}">
           </div>
           <div class="bill-line-total-box">
             <div class="bill-line-total-label">Line total</div>
@@ -384,7 +407,7 @@
         </div>
       `;
       els.billList.appendChild(el);
-    }
+    });
 
     updateBillTotalsOnly();
   }
@@ -555,25 +578,39 @@
         <div class="customer-card-top">
           <div>
             <p class="customer-name">${escapeHtml(g.customer)}</p>
-            <p class="customer-meta">Latest: ${escapeHtml(formatDateShort(g.latestDate))} · ${billsLabel}</p>
+            <p class="customer-meta">
+              <span>Latest: ${escapeHtml(formatDateShort(g.latestDate))}</span>
+              <span class="bills-pill">${billsLabel}</span>
+            </p>
           </div>
           <div class="customer-amount">₹${parser.formatRupees(g.total)}</div>
         </div>
-        <div class="customer-details">
+        <ul class="customer-details">
           ${g.entries
             .map(
               (entry) => `
-                <div class="customer-entry">
+                <li class="customer-entry">
                   <span>${escapeHtml(formatDateShort(entry.createdAt))} · ${escapeHtml(entry.itemsSummary || "Bill")}</span>
                   <strong>₹${parser.formatRupees(entry.amount)}</strong>
-                </div>
+                </li>
               `
             )
             .join("")}
-        </div>
+        </ul>
         <div class="customer-actions">
-          <button type="button" class="btn btn-soft btn-sm" data-action="remind">Remind</button>
-          <button type="button" class="btn btn-green btn-sm" data-action="paid">Mark paid</button>
+          <button type="button" class="btn btn-soft btn-pill btn-sm" data-action="remind">
+            <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            </svg>
+            <span>Remind</span>
+          </button>
+          <button type="button" class="btn btn-primary btn-pill btn-sm" data-action="paid">
+            <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m5 12.5 4.2 4.2L19 7"/>
+            </svg>
+            <span>Mark paid</span>
+          </button>
         </div>
       `;
       els.customerList.appendChild(card);
@@ -608,6 +645,7 @@
     recognition.onstart = () => {
       isListening = true;
       els.speakBtn.classList.add("listening");
+      els.speakBtn.setAttribute("aria-pressed", "true");
       els.speakBtnLabel.textContent = "Listening... tap to stop";
       els.voiceStatus.className = "voice-status active";
       els.voiceStatus.textContent =
@@ -641,6 +679,7 @@
     recognition.onend = () => {
       isListening = false;
       els.speakBtn.classList.remove("listening");
+      els.speakBtn.setAttribute("aria-pressed", "false");
       els.speakBtnLabel.textContent = "Tap and speak items";
       if (els.voiceStatus.classList.contains("active")) {
         els.voiceStatus.className = "voice-status";
@@ -905,7 +944,10 @@
     } else if (event.target.closest("[data-action='remind']")) {
       const nameEl = card.querySelector(".customer-name");
       selectReminderCustomer(nameEl ? nameEl.textContent : "");
-      els.reminderText.scrollIntoView({ behavior: "smooth", block: "center" });
+      els.reminderText.scrollIntoView({
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+        block: "center",
+      });
     }
   });
 
