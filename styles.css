@@ -1238,6 +1238,127 @@ a {
   overflow-wrap: anywhere;
 }
 
+/* Engine & Voice Proof Ledger Strip */
+.proof-strip {
+  margin-top: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.proof-summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 10px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.proof-summary::-webkit-details-marker {
+  display: none;
+}
+
+.proof-summary:hover {
+  background: var(--surface-soft);
+}
+
+.proof-pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+
+.proof-key {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.proof-pill strong {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.proof-status {
+  color: var(--text-secondary);
+}
+
+.proof-status.ok {
+  color: var(--green-ink);
+}
+
+.proof-status.warn {
+  color: var(--amber-ink);
+}
+
+.proof-chevron {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--green-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.proof-strip[open] .proof-chevron::after {
+  content: " −";
+}
+
+.proof-strip:not([open]) .proof-chevron::after {
+  content: " +";
+}
+
+.proof-details {
+  margin: 0;
+  padding: 12px 14px 14px;
+  border-top: 1px dashed var(--border-strong);
+  background: var(--surface-elevated);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  font-size: 0.81rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+@media (min-width: 600px) {
+  .proof-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.proof-details dt {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+
+.proof-details dd {
+  margin: 0;
+}
+
+.proof-details code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.77rem;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 1px 5px;
+  color: var(--text);
+}
+
 .sample-banner {
   display: flex;
   align-items: center;

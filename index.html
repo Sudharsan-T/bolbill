@@ -190,6 +190,46 @@
           </div>
 
           <div id="unparsedBox" class="hint-box" role="status" aria-live="polite" hidden></div>
+
+          <details id="engineProof" class="proof-strip">
+            <summary class="proof-summary">
+              <span class="proof-pill">
+                <span class="proof-key">Provider</span>
+                <strong id="proofProvider">Local browser · 0 keys</strong>
+              </span>
+              <span class="proof-pill">
+                <span class="proof-key">Engine</span>
+                <strong id="proofEngine">BolbillParser v1.0</strong>
+              </span>
+              <span class="proof-pill">
+                <span class="proof-key">Latency</span>
+                <strong id="proofLatency" class="money-figure">—</strong>
+              </span>
+              <span class="proof-pill proof-pill-status">
+                <span class="proof-key">Status</span>
+                <strong id="proofStatus" class="proof-status">Ready</strong>
+              </span>
+              <span class="proof-chevron" aria-hidden="true">Details</span>
+            </summary>
+            <dl class="proof-details">
+              <div>
+                <dt>Parsing mode</dt>
+                <dd>Deterministic on-device lexicon &amp; fraction parser (<code>parser.js</code>). Zero network calls, zero API keys, zero secrets.</dd>
+              </div>
+              <div>
+                <dt>Browser voice</dt>
+                <dd id="proofVoice">Checking browser speech support...</dd>
+              </div>
+              <div>
+                <dt>Cloud AI / Mock label</dt>
+                <dd><strong>Not active in this build.</strong> No cloud LLM is mocked or called; optional BYO-key Indic ASR/LLM is roadmap only.</dd>
+              </div>
+              <div>
+                <dt>Data storage</dt>
+                <dd>Device-local <code>localStorage</code> only. Sample bills stay unsaved until you tap Save paid bill or Save udhaar.</dd>
+              </div>
+            </dl>
+          </details>
         </section>
 
         <!-- Step 2: Bill list (tactile receipt slip) -->
@@ -209,7 +249,7 @@
           </div>
 
           <div id="sampleBanner" class="sample-banner" hidden>
-            <span>Sample bill ready. Edit lines, save it, or clear it.</span>
+            <span>Sample bill (unsaved). Edit lines, save to ledger, or clear.</span>
             <button type="button" id="removeSampleBtn" class="btn btn-danger-soft btn-pill btn-sm">Clear sample</button>
           </div>
 

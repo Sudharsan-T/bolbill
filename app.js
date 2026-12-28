@@ -67,6 +67,11 @@
     parseBtn: document.getElementById("parseBtn"),
     clearInputBtn: document.getElementById("clearInputBtn"),
     unparsedBox: document.getElementById("unparsedBox"),
+    proofProvider: document.getElementById("proofProvider"),
+    proofEngine: document.getElementById("proofEngine"),
+    proofLatency: document.getElementById("proofLatency"),
+    proofStatus: document.getElementById("proofStatus"),
+    proofVoice: document.getElementById("proofVoice"),
     billSection: document.getElementById("billSection"),
     addLineBtn: document.getElementById("addLineBtn"),
     sampleBanner: document.getElementById("sampleBanner"),
@@ -201,6 +206,44 @@
     return `${y}-${m}-${day}`;
   }
 
+  function measureParse(text) {
+    const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const result = parser.parseBillText(text);
+    const t1 = typeof performance !== "undefined" ? performance.now() : Date.now();
+    return { result, latencyMs: Math.max(0.1, t1 - t0) };
+  }
+
+  function formatLatency(ms) {
+    if (!Number.isFinite(ms)) return "—";
+    return ms < 10 ? `${ms.toFixed(1)} ms` : `${Math.round(ms)} ms`;
+  }
+
+  function updateEngineProof(opts) {
+    if (!els.proofStatus) return;
+    if (opts.provider) els.proofProvider.textContent = opts.provider;
+    if (opts.engine) els.proofEngine.textContent = opts.engine;
+    if (opts.latencyMs !== undefined) {
+      els.proofLatency.textContent =
+        opts.latencyMs === null ? "—" : formatLatency(opts.latencyMs);
+    }
+    if (opts.status) {
+      els.proofStatus.textContent = opts.status;
+      els.proofStatus.className = opts.tone
+        ? `proof-status ${opts.tone}`
+        : "proof-status";
+    }
+  }
+
+  function updateVoiceCapabilityProof() {
+    if (!els.proofVoice) return;
+    const hasStt = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+    const hasTts = "speechSynthesis" in window;
+    const locale = state.lang === "hinglish" ? "hi-IN" : "ta-IN";
+    const sttLabel = hasStt ? `Speech input ready (${locale})` : "No speech input (typing fallback active)";
+    const ttsLabel = hasTts ? "read-aloud ready" : "no read-aloud (Share/Copy active)";
+    els.proofVoice.textContent = `${sttLabel}; ${ttsLabel}. Browser-built-in only, no external keys.`;
+  }
+
   function setLanguage(lang, options) {
     const keepManualReminder = options && options.keepManualReminder;
     state.lang = lang === "hinglish" ? "hinglish" : "tanglish";
@@ -210,6 +253,7 @@
       btn.setAttribute("aria-pressed", String(active));
     });
     els.orderInput.placeholder = PLACEHOLDERS[state.lang];
+    updateVoiceCapabilityProof();
     if (!keepManualReminder) {
       state.reminderEditedManually = false;
     }
@@ -331,14 +375,32 @@
       return;
     }
     parsePreviewTimer = setTimeout(() => {
-      const result = parser.parseBillText(text);
+      const { result, latencyMs } = measureParse(text);
+      const totalParts = result.items.length + result.unparsed.length;
       if (result.items.length === 0) {
+        updateEngineProof({
+          provider: "Local browser · 0 keys",
+          engine: "BolbillParser v1.0",
+          latencyMs,
+          status: "No match yet",
+          tone: "warn",
+        });
         els.parsePreview.hidden = false;
         els.parsePreview.className = "parse-preview warn";
         els.parsePreview.textContent =
           "Keep typing item, quantity, and rate — e.g. 2 kg arisi @60";
         return;
       }
+      updateEngineProof({
+        provider: "Local browser · 0 keys",
+        engine: "BolbillParser v1.0",
+        latencyMs,
+        status:
+          result.unparsed.length > 0
+            ? `Preview ${result.items.length}/${totalParts}`
+            : `Preview ${result.items.length}/${totalParts}`,
+        tone: result.unparsed.length > 0 ? "warn" : "ok",
+      });
       const countLabel =
         result.items.length === 1 ? "1 item" : `${result.items.length} items`;
       const warnSuffix =
@@ -363,8 +425,16 @@
       return;
     }
 
-    const result = parser.parseBillText(text);
+    const { result, latencyMs } = measureParse(text);
+    const totalParts = result.items.length + result.unparsed.length;
     if (result.items.length === 0) {
+      updateEngineProof({
+        provider: "Local browser · 0 keys",
+        engine: "BolbillParser v1.0",
+        latencyMs,
+        status: "No match",
+        tone: "warn",
+      });
       els.unparsedBox.hidden = false;
       els.unparsedBox.textContent =
         "Could not read an item and rate yet. Try: 2 kilo arisi @60, 1 litre paal 30";
@@ -380,6 +450,19 @@
     }));
     state.isSample = Boolean(isSampleLoad);
 
+    const statusLabel = isSampleLoad
+      ? `Sample · ${result.items.length}/${totalParts} (unsaved)`
+      : result.unparsed.length > 0
+      ? `Partial ${result.items.length}/${totalParts}`
+      : `Parsed ${result.items.length}/${totalParts}`;
+    updateEngineProof({
+      provider: "Local browser · 0 keys",
+      engine: "BolbillParser v1.0",
+      latencyMs,
+      status: statusLabel,
+      tone: result.unparsed.length > 0 ? "warn" : "ok",
+    });
+
     if (result.unparsed.length > 0) {
       els.unparsedBox.hidden = false;
       els.unparsedBox.textContent = `Check these words by hand: ${result.unparsed.join(", ")}`;
@@ -391,7 +474,7 @@
     renderBill();
     showToast(
       isSampleLoad
-        ? `Sample bill loaded (₹${parser.formatRupees(result.total)}).`
+        ? `Sample bill loaded (₹${parser.formatRupees(result.total)}, unsaved).`
         : `Bill ready with ${result.items.length} item${result.items.length === 1 ? "" : "s"}.`
     );
 
@@ -780,6 +863,13 @@
       els.voiceStatus.className = "voice-status warn";
       els.voiceStatus.textContent =
         "This browser has no built-in voice input. Type items below or tap an example chip.";
+      updateEngineProof({
+        provider: "Local browser · 0 keys",
+        engine: "BolbillParser v1.0",
+        status: "Typing ready (no speech API)",
+        tone: "warn",
+      });
+      updateVoiceCapabilityProof();
       return;
     }
 
@@ -789,6 +879,13 @@
 
     recognition.onstart = () => {
       isListening = true;
+      const locale = state.lang === "hinglish" ? "hi-IN" : "ta-IN";
+      updateEngineProof({
+        provider: "Web Speech API",
+        engine: `Browser STT (${locale})`,
+        status: "Listening…",
+        tone: "ok",
+      });
       els.speakBtn.classList.add("listening");
       els.speakBtn.setAttribute("aria-pressed", "true");
       els.speakBtnLabel.textContent = "Listening... tap to stop";
@@ -809,6 +906,12 @@
 
     recognition.onerror = (event) => {
       els.voiceStatus.className = "voice-status warn";
+      updateEngineProof({
+        provider: "Local browser · 0 keys",
+        engine: "BolbillParser v1.0",
+        status: `Voice fallback (${event.error || "stopped"})`,
+        tone: "warn",
+      });
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
         els.voiceStatus.textContent =
           "Mic permission was blocked. Allow mic access or type items below.";
@@ -1169,6 +1272,7 @@
 
   // Initial render
   initSpeechRecognition();
+  updateVoiceCapabilityProof();
   renderBill();
   renderUdhaar();
   updateReminderPreview();
