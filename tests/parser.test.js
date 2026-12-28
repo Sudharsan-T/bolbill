@@ -288,3 +288,67 @@ test("formats rupees and builds polite Tanglish and Hinglish reminders", () => {
   assert.match(hi, /₹150/);
   assert.match(hi, /Namaste/);
 });
+
+test("handles Indian comma-formatted amounts without breaking item separators", () => {
+  const result = parseBillText("1 bag arisi ₹1,200, 1 tin ghee 1,500 rs, 500g paruppu 120");
+  assert.equal(result.unparsed.length, 0);
+  assert.equal(result.items.length, 3);
+  assert.equal(result.items[0].price, 1200);
+  assert.equal(result.items[0].lineTotal, 1200);
+  assert.equal(result.items[1].price, 1500);
+  assert.equal(result.items[1].lineTotal, 1500);
+  assert.equal(result.items[2].quantity, 500);
+  assert.equal(result.items[2].unit, "g");
+  assert.equal(result.items[2].lineTotal, 60);
+  assert.equal(result.total, 2760);
+
+  const tight = parseBillText("1 kg rice 60,100g tea 80");
+  assert.equal(tight.unparsed.length, 0);
+  assert.equal(tight.items.length, 2);
+  assert.equal(tight.items[0].price, 60);
+  assert.equal(tight.items[1].quantity, 100);
+  assert.equal(tight.items[1].unit, "g");
+  assert.equal(tight.items[1].lineTotal, 8);
+});
+
+test("parses all demo sample bills and example chips cleanly", () => {
+  const cases = [
+    {
+      text: "2 kg arisi @60, 1L paal 30, 500g paruppu 120, 2 packet biscuit 20 each",
+      items: 4,
+      total: 250,
+    },
+    {
+      text: "do kilo chawal 60 rupaye, ek litre doodh 30, 500g daal 120, 2 packet biscuit 20 each",
+      items: 4,
+      total: 250,
+    },
+    {
+      text: "2 kg arisi @60, 1L paal 30, arai kilo paruppu 120",
+      items: 3,
+      total: 210,
+    },
+    {
+      text: "250g tea rs 80, 2 packet biscuit 20 each, 1 dozen muttai 72",
+      items: 3,
+      total: 132,
+    },
+    {
+      text: "do kilo chawal 60 rupaye, ek litre doodh 30, aadha kilo daal 120",
+      items: 3,
+      total: 210,
+    },
+    {
+      text: "500ml tel rs 160, 3 pkt maggi 14 each, dedh kilo pyaaz 40",
+      items: 3,
+      total: 182,
+    },
+  ];
+
+  for (const c of cases) {
+    const res = parseBillText(c.text);
+    assert.equal(res.unparsed.length, 0, `unexpected unparsed in: ${c.text}`);
+    assert.equal(res.items.length, c.items, `unexpected item count in: ${c.text}`);
+    assert.equal(res.total, c.total, `unexpected total in: ${c.text}`);
+  }
+});

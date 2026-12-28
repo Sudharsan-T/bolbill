@@ -30,13 +30,13 @@ Everything stays calm and thumb friendly on a narrow phone screen. Daily total a
 ## What works now
 
 1. One tap **Sample bill** button and clear problem statement on the first screen.
-2. Browser voice input with a graceful fallback, plus visible Tanglish and Hinglish example chips that parse on tap.
-3. Tested local parser covering common kirana items, word numbers, fractions like `arai`, `dedh`, `dhai`, `paune`, and `saade`, units, rate markers, and live editable totals.
-4. **Save paid bill** for cash sales and **Save udhaar** for credit sales under a customer name.
-5. At a glance **Today's total** and **Pending udhaar** summary cards at the top.
-6. Pending customer ledger with bill details, **Remind**, and **Mark paid**.
+2. Browser voice input with a graceful fallback, debounced live parse preview, `Ctrl/Cmd+Enter` submit, and visible Tanglish and Hinglish example chips that parse on tap.
+3. Tested local parser covering common kirana items, word numbers, fractions like `arai`, `dedh`, `dhai`, `paune`, and `saade`, units, rate markers, Indian comma-formatted rupee amounts, and live editable totals.
+4. **Save paid bill** for cash sales and **Save udhaar** for credit sales under a customer name, with validation so unnamed priced lines are never silently dropped.
+5. At a glance **Today's total** and **Pending udhaar** summary cards side by side at the top.
+6. Pending customer ledger with bill details, **Remind**, and **Mark paid** (with an **Undo** toast for accidental taps).
 7. Polite Tanglish and Hinglish reminder builder with **Speak reminder**, **Share** (Web Share API with clipboard fallback), and **Copy text**.
-8. Responsive layout tested on narrow mobile widths with no horizontal scrolling.
+8. Responsive warm-paper editorial layout checked from 360px mobile to desktop with no horizontal scrolling and `>= 44px` touch targets.
 
 ## Run locally and test
 

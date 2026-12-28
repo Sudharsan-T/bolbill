@@ -1014,7 +1014,19 @@
       return { items: [], unparsed: [], total: 0 };
     }
 
-    const rawSegments = input
+    // Remove digit-grouping commas inside numbers (e.g. ₹1,200 or 1,20,000)
+    // without eating item separators like "60, 100g" or "60,100g".
+    let normalizedInput = input;
+    let prev;
+    do {
+      prev = normalizedInput;
+      normalizedInput = normalizedInput.replace(
+        /(\d),(\d{2,3})(?=(?:,\d{2,3})*(?!\d|\p{L}))/gu,
+        "$1$2"
+      );
+    } while (normalizedInput !== prev);
+
+    const rawSegments = normalizedInput
       .split(CONNECTOR_SPLIT_RE)
       .map((s) => s.trim())
       .filter(Boolean);

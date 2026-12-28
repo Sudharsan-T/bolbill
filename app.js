@@ -39,8 +39,8 @@
     lang: "tanglish",
     billItems: [],
     isSample: false,
-    udhaarEntries: loadList(UDHAAR_STORAGE_KEY),
-    paidEntries: loadList(PAID_STORAGE_KEY),
+    udhaarEntries: loadList(UDHAAR_STORAGE_KEY, isValidUdhaarEntry),
+    paidEntries: loadList(PAID_STORAGE_KEY, isValidPaidEntry),
     reminderEditedManually: false,
     nextId: 1,
   };
@@ -48,6 +48,8 @@
   let recognition = null;
   let isListening = false;
   let toastTimer = null;
+  let toastActionHandler = null;
+  let parsePreviewTimer = null;
 
   const els = {
     langBtns: Array.from(document.querySelectorAll(".lang-btn")),
@@ -61,6 +63,7 @@
     speakBtnLabel: document.getElementById("speakBtnLabel"),
     voiceStatus: document.getElementById("voiceStatus"),
     orderInput: document.getElementById("orderInput"),
+    parsePreview: document.getElementById("parsePreview"),
     parseBtn: document.getElementById("parseBtn"),
     clearInputBtn: document.getElementById("clearInputBtn"),
     unparsedBox: document.getElementById("unparsedBox"),
@@ -89,19 +92,44 @@
     copyReminderBtn: document.getElementById("copyReminderBtn"),
     ttsStatus: document.getElementById("ttsStatus"),
     toast: document.getElementById("toast"),
+    toastText: document.getElementById("toastText"),
+    toastActionBtn: document.getElementById("toastActionBtn"),
   };
+
+  function isValidUdhaarEntry(entry) {
+    return (
+      Boolean(entry) &&
+      typeof entry === "object" &&
+      typeof entry.customer === "string" &&
+      entry.customer.trim().length > 0 &&
+      Number.isFinite(Number(entry.amount)) &&
+      Number(entry.amount) >= 0 &&
+      typeof entry.createdAt === "string"
+    );
+  }
+
+  function isValidPaidEntry(entry) {
+    return (
+      Boolean(entry) &&
+      typeof entry === "object" &&
+      Number.isFinite(Number(entry.amount)) &&
+      Number(entry.amount) >= 0 &&
+      typeof entry.createdAt === "string"
+    );
+  }
 
   function makeId() {
     state.nextId += 1;
     return `item-${Date.now()}-${state.nextId}`;
   }
 
-  function loadList(storageKey) {
+  function loadList(storageKey, validator) {
     try {
       const raw = localStorage.getItem(storageKey);
       if (!raw) return [];
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
+      if (!Array.isArray(parsed)) return [];
+      return validator ? parsed.filter(validator) : parsed;
     } catch {
       return [];
     }
@@ -115,13 +143,30 @@
     }
   }
 
-  function showToast(message) {
-    els.toast.textContent = message;
-    els.toast.classList.add("show");
+  function hideToast() {
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      els.toast.classList.remove("show");
-    }, 2600);
+    els.toast.classList.remove("show", "has-action");
+    els.toastActionBtn.hidden = true;
+    els.toastActionBtn.textContent = "";
+    toastActionHandler = null;
+  }
+
+  function showToast(message, action) {
+    clearTimeout(toastTimer);
+    els.toastText.textContent = message;
+    if (action && typeof action.onClick === "function" && action.label) {
+      toastActionHandler = action.onClick;
+      els.toastActionBtn.textContent = action.label;
+      els.toastActionBtn.hidden = false;
+      els.toast.classList.add("has-action");
+    } else {
+      toastActionHandler = null;
+      els.toastActionBtn.hidden = true;
+      els.toastActionBtn.textContent = "";
+      els.toast.classList.remove("has-action");
+    }
+    els.toast.classList.add("show");
+    toastTimer = setTimeout(hideToast, action ? 5200 : 2800);
   }
 
   function prefersReducedMotion() {
@@ -156,7 +201,8 @@
     return `${y}-${m}-${day}`;
   }
 
-  function setLanguage(lang) {
+  function setLanguage(lang, options) {
+    const keepManualReminder = options && options.keepManualReminder;
     state.lang = lang === "hinglish" ? "hinglish" : "tanglish";
     els.langBtns.forEach((btn) => {
       const active = btn.dataset.lang === state.lang;
@@ -164,7 +210,9 @@
       btn.setAttribute("aria-pressed", String(active));
     });
     els.orderInput.placeholder = PLACEHOLDERS[state.lang];
-    state.reminderEditedManually = false;
+    if (!keepManualReminder) {
+      state.reminderEditedManually = false;
+    }
     updateReminderPreview();
   }
 
@@ -181,17 +229,23 @@
     const groups = new Map();
     for (const entry of state.udhaarEntries) {
       if (entry.paid) continue;
-      const key = entry.customer.trim().toLowerCase();
+      const displayName = entry.customer.trim();
+      const key = displayName.toLowerCase();
       if (!groups.has(key)) {
         groups.set(key, {
           key,
-          customer: entry.customer.trim(),
+          customer: displayName,
+          hasCapitalized: displayName !== displayName.toLowerCase(),
           total: 0,
           latestDate: entry.createdAt,
           entries: [],
         });
       }
       const group = groups.get(key);
+      if (!group.hasCapitalized && displayName !== displayName.toLowerCase()) {
+        group.customer = displayName;
+        group.hasCapitalized = true;
+      }
       group.total = parser.roundMoney(group.total + Number(entry.amount || 0));
       group.entries.push(entry);
       if (entry.createdAt > group.latestDate) {
@@ -261,7 +315,47 @@
     }
   }
 
+  function clearParsePreview() {
+    clearTimeout(parsePreviewTimer);
+    if (!els.parsePreview) return;
+    els.parsePreview.hidden = true;
+    els.parsePreview.textContent = "";
+    els.parsePreview.className = "parse-preview";
+  }
+
+  function scheduleParsePreview() {
+    clearTimeout(parsePreviewTimer);
+    const text = els.orderInput.value.trim();
+    if (!text) {
+      clearParsePreview();
+      return;
+    }
+    parsePreviewTimer = setTimeout(() => {
+      const result = parser.parseBillText(text);
+      if (result.items.length === 0) {
+        els.parsePreview.hidden = false;
+        els.parsePreview.className = "parse-preview warn";
+        els.parsePreview.textContent =
+          "Keep typing item, quantity, and rate — e.g. 2 kg arisi @60";
+        return;
+      }
+      const countLabel =
+        result.items.length === 1 ? "1 item" : `${result.items.length} items`;
+      const warnSuffix =
+        result.unparsed.length > 0
+          ? ` (${result.unparsed.length} part needs a check)`
+          : "";
+      els.parsePreview.hidden = false;
+      els.parsePreview.className =
+        result.unparsed.length > 0 ? "parse-preview warn" : "parse-preview";
+      els.parsePreview.textContent = `Preview: ${countLabel} · ₹${parser.formatRupees(
+        result.total
+      )}${warnSuffix} — tap Make bill or Ctrl+Enter`;
+    }, 220);
+  }
+
   function parseInputIntoBill(isSampleLoad, shouldScroll) {
+    clearParsePreview();
     const text = els.orderInput.value.trim();
     if (!text) {
       showToast("Speak or type an item first.");
@@ -371,9 +465,9 @@
             data-field="item"
             value="${escapeHtml(row.item)}"
             placeholder="Item name"
-            aria-label="Item name"
+            aria-label="Item ${index + 1} name"
           >
-          <button type="button" class="btn btn-danger-soft btn-pill btn-sm bill-remove-btn" data-action="remove" aria-label="Remove item">
+          <button type="button" class="btn btn-danger-soft btn-pill btn-sm bill-remove-btn" data-action="remove" aria-label="Remove ${escapeHtml(row.item.trim() || `item ${index + 1}`)}">
             <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 6 6 18M6 6l12 12"/>
             </svg>
@@ -383,11 +477,11 @@
         <div class="bill-controls">
           <div class="mini-field">
             <label for="${safeId}-qty">Qty</label>
-            <input id="${safeId}-qty" class="money-figure" type="number" min="0" step="any" data-field="quantity" value="${escapeHtml(row.quantity)}" aria-label="Quantity">
+            <input id="${safeId}-qty" class="money-figure" type="number" min="0" step="any" data-field="quantity" value="${escapeHtml(row.quantity)}">
           </div>
           <div class="mini-field">
             <label for="${safeId}-unit">Unit</label>
-            <select id="${safeId}-unit" data-field="unit" aria-label="Unit">
+            <select id="${safeId}-unit" data-field="unit">
               ${unitOptions
                 .map(
                   (u) =>
@@ -398,7 +492,7 @@
           </div>
           <div class="mini-field bill-rate-field">
             <label for="${safeId}-price" data-role="rate-label">${escapeHtml(rateLabel)}</label>
-            <input id="${safeId}-price" class="money-figure" type="number" min="0" step="any" data-field="price" value="${escapeHtml(row.price)}" aria-label="${escapeHtml(rateLabel)}">
+            <input id="${safeId}-price" class="money-figure" type="number" min="0" step="any" data-field="price" value="${escapeHtml(row.price)}">
           </div>
           <div class="bill-line-total-box">
             <div class="bill-line-total-label">Line total</div>
@@ -413,6 +507,11 @@
   }
 
   function getValidBillData() {
+    const unnamedWithAmount = state.billItems.find(
+      (item) =>
+        !item.item.trim() &&
+        parser.computeLineTotal(item.quantity, item.unit, item.price) > 0
+    );
     const validItems = state.billItems.filter(
       (item) => item.item.trim() && item.quantity > 0 && item.price >= 0
     );
@@ -425,10 +524,18 @@
     const itemsSummary = validItems
       .map((i) => `${i.quantity} ${i.unit} ${i.item.trim()}`)
       .join(", ");
-    return { validItems, total, itemsSummary };
+    return { validItems, total, itemsSummary, unnamedWithAmount };
+  }
+
+  function focusBillRowItem(rowId) {
+    const input = els.billList.querySelector(
+      `.bill-row[data-id="${CSS.escape(rowId)}"] .bill-item-name`
+    );
+    if (input) input.focus();
   }
 
   function resetDraftAfterSave() {
+    clearParsePreview();
     state.billItems = [];
     state.isSample = false;
     els.orderInput.value = "";
@@ -438,7 +545,12 @@
   }
 
   function savePaidBill() {
-    const { total, itemsSummary } = getValidBillData();
+    const { total, itemsSummary, unnamedWithAmount } = getValidBillData();
+    if (unnamedWithAmount) {
+      showToast("Add a name for each priced item before saving.");
+      focusBillRowItem(unnamedWithAmount.id);
+      return;
+    }
     if (state.billItems.length === 0 || total <= 0) {
       showToast("Add bill items with a rate first.");
       return;
@@ -460,7 +572,13 @@
 
   function saveUdhaar() {
     const customer = els.customerNameInput.value.trim();
-    const { total, itemsSummary } = getValidBillData();
+    const { total, itemsSummary, unnamedWithAmount } = getValidBillData();
+
+    if (unnamedWithAmount) {
+      showToast("Add a name for each priced item before saving.");
+      focusBillRowItem(unnamedWithAmount.id);
+      return;
+    }
 
     if (state.billItems.length === 0 || total <= 0) {
       showToast("Add bill items with a rate before saving udhaar.");
@@ -492,18 +610,20 @@
     showToast(`Saved ₹${parser.formatRupees(total)} udhaar for ${customer}.`);
   }
 
-  function markCustomerPaid(customerKey) {
-    let changed = 0;
+  function markCustomerPaid(customerKey, cardIndex) {
+    const changedIds = [];
     let name = "";
     for (const entry of state.udhaarEntries) {
       if (!entry.paid && entry.customer.trim().toLowerCase() === customerKey) {
         entry.paid = true;
         entry.paidAt = new Date().toISOString();
-        changed += 1;
-        name = entry.customer;
+        changedIds.push(entry.id);
+        if (!name || (name === name.toLowerCase() && entry.customer !== entry.customer.toLowerCase())) {
+          name = entry.customer.trim();
+        }
       }
     }
-    if (changed === 0) return;
+    if (changedIds.length === 0) return;
 
     saveList(UDHAAR_STORAGE_KEY, state.udhaarEntries);
     renderUdhaar();
@@ -511,11 +631,36 @@
     if (els.reminderNameInput.value.trim().toLowerCase() === customerKey) {
       els.reminderNameInput.value = "";
       els.reminderAmountInput.value = "";
+      els.reminderCustomerSelect.value = "";
       state.reminderEditedManually = false;
       updateReminderPreview();
     }
 
-    showToast(`Marked ${name} as paid.`);
+    const cards = Array.from(els.customerList.querySelectorAll(".customer-card"));
+    if (cards.length > 0) {
+      const targetCard = cards[Math.min(cardIndex || 0, cards.length - 1)];
+      const nextBtn = targetCard.querySelector("[data-action='remind']");
+      if (nextBtn) nextBtn.focus();
+    } else {
+      els.customerNameInput.focus();
+    }
+
+    showToast(`Marked ${name} as paid.`, {
+      label: "Undo",
+      onClick: () => {
+        const idSet = new Set(changedIds);
+        for (const entry of state.udhaarEntries) {
+          if (idSet.has(entry.id)) {
+            entry.paid = false;
+            delete entry.paidAt;
+          }
+        }
+        saveList(UDHAAR_STORAGE_KEY, state.udhaarEntries);
+        renderUdhaar();
+        selectReminderCustomer(name);
+        showToast(`Restored ${name}'s pending udhaar.`);
+      },
+    });
   }
 
   function selectReminderCustomer(customerName) {
@@ -620,7 +765,7 @@
   function updateReminderPreview() {
     if (state.reminderEditedManually) return;
     const name = els.reminderNameInput.value.trim();
-    const amount = Number(els.reminderAmountInput.value) || 0;
+    const amount = Math.max(0, Number(els.reminderAmountInput.value) || 0);
     els.reminderText.value = parser.buildReminderText(name, amount, state.lang);
   }
 
@@ -836,9 +981,13 @@
     if (rateLabelEl) {
       rateLabelEl.textContent = rateLabel;
     }
-    const priceInput = rowEl.querySelector("[data-field='price']");
-    if (priceInput) {
-      priceInput.setAttribute("aria-label", rateLabel);
+    const removeBtn = rowEl.querySelector("[data-action='remove']");
+    if (removeBtn) {
+      const idx = state.billItems.indexOf(row);
+      removeBtn.setAttribute(
+        "aria-label",
+        `Remove ${row.item.trim() || `item ${idx >= 0 ? idx + 1 : ""}`.trim()}`
+      );
     }
     const lineTotalEl = rowEl.querySelector(".bill-line-total");
     if (lineTotalEl) {
@@ -850,6 +999,12 @@
   }
 
   // Event listeners
+  els.toastActionBtn.addEventListener("click", () => {
+    const fn = toastActionHandler;
+    hideToast();
+    if (fn) fn();
+  });
+
   els.langBtns.forEach((btn) => {
     btn.addEventListener("click", () => setLanguage(btn.dataset.lang));
   });
@@ -858,7 +1013,7 @@
     chip.addEventListener("click", () => {
       const lang = chip.dataset.lang || "tanglish";
       const example = chip.dataset.example || "";
-      setLanguage(lang);
+      setLanguage(lang, { keepManualReminder: true });
       els.orderInput.value = example;
       parseInputIntoBill(false, true);
     });
@@ -869,9 +1024,13 @@
   els.parseBtn.addEventListener("click", () => parseInputIntoBill(false, true));
   els.clearInputBtn.addEventListener("click", () => {
     els.orderInput.value = "";
+    clearParsePreview();
     els.unparsedBox.hidden = true;
+    els.unparsedBox.textContent = "";
     els.orderInput.focus();
   });
+
+  els.orderInput.addEventListener("input", scheduleParsePreview);
 
   els.orderInput.addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
@@ -926,11 +1085,20 @@
     if (!btn) return;
     const rowEl = btn.closest(".bill-row");
     if (!rowEl) return;
+    const removedIdx = state.billItems.findIndex((item) => item.id === rowEl.dataset.id);
     state.billItems = state.billItems.filter((item) => item.id !== rowEl.dataset.id);
     if (state.billItems.length === 0) {
       state.isSample = false;
     }
     renderBill();
+    const rows = Array.from(els.billList.querySelectorAll(".bill-row"));
+    if (rows.length > 0) {
+      const nextRow = rows[Math.min(Math.max(0, removedIdx), rows.length - 1)];
+      const nextRemove = nextRow.querySelector("[data-action='remove']");
+      if (nextRemove) nextRemove.focus();
+    } else {
+      els.addLineBtn.focus();
+    }
   });
 
   els.saveUdhaarBtn.addEventListener("click", saveUdhaar);
@@ -938,22 +1106,28 @@
   els.customerList.addEventListener("click", (event) => {
     const card = event.target.closest(".customer-card");
     if (!card) return;
+    const cards = Array.from(els.customerList.querySelectorAll(".customer-card"));
+    const cardIndex = cards.indexOf(card);
     const key = card.dataset.customerKey;
     if (event.target.closest("[data-action='paid']")) {
-      markCustomerPaid(key);
+      markCustomerPaid(key, cardIndex);
     } else if (event.target.closest("[data-action='remind']")) {
       const nameEl = card.querySelector(".customer-name");
       selectReminderCustomer(nameEl ? nameEl.textContent : "");
-      els.reminderText.scrollIntoView({
-        behavior: prefersReducedMotion() ? "auto" : "smooth",
-        block: "center",
-      });
+      scrollIntoViewRespectingMotion(els.reminderText, "center");
+      els.reminderText.focus({ preventScroll: true });
     }
   });
 
   els.reminderCustomerSelect.addEventListener("change", () => {
     const key = els.reminderCustomerSelect.value;
-    if (!key) return;
+    if (!key) {
+      els.reminderNameInput.value = "";
+      els.reminderAmountInput.value = "";
+      state.reminderEditedManually = false;
+      updateReminderPreview();
+      return;
+    }
     const match = getPendingGroups().find((g) => g.key === key);
     if (!match) return;
     els.reminderNameInput.value = match.customer;
@@ -963,11 +1137,13 @@
   });
 
   els.reminderNameInput.addEventListener("input", () => {
+    els.reminderCustomerSelect.value = "";
     state.reminderEditedManually = false;
     updateReminderPreview();
   });
 
   els.reminderAmountInput.addEventListener("input", () => {
+    els.reminderCustomerSelect.value = "";
     state.reminderEditedManually = false;
     updateReminderPreview();
   });
@@ -980,6 +1156,16 @@
   els.stopSpeakBtn.addEventListener("click", stopSpeaking);
   els.shareReminderBtn.addEventListener("click", shareReminder);
   els.copyReminderBtn.addEventListener("click", copyReminder);
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (isListening && recognition) {
+      recognition.stop();
+    }
+    if (!els.stopSpeakBtn.hidden) {
+      stopSpeaking();
+    }
+  });
 
   // Initial render
   initSpeechRecognition();

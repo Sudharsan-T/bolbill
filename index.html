@@ -42,6 +42,11 @@
   <main id="mainContent" class="container" tabindex="-1">
     <!-- First-screen counter overview & daily ledger totals -->
     <section class="hero-strip" aria-label="Quick start and daily summary">
+      <div class="ledger-rule" aria-hidden="true">
+        <span class="ledger-rule-green"></span>
+        <span class="ledger-rule-amber"></span>
+        <span class="ledger-rule-brick"></span>
+      </div>
       <div class="hero-copy">
         <p class="hero-eyebrow">
           <span class="eyebrow-dot" aria-hidden="true"></span>
@@ -127,7 +132,9 @@
             class="bill-textarea"
             rows="3"
             placeholder="Example: 2 kilo arisi @60, 1 litre paal 30, 500g paruppu 120"
+            aria-describedby="parsePreview unparsedBox"
           ></textarea>
+          <p id="parsePreview" class="parse-preview" aria-live="polite" hidden></p>
 
           <div class="action-row">
             <button type="button" id="parseBtn" class="btn btn-primary btn-pill btn-grow">
@@ -182,7 +189,7 @@
             </div>
           </div>
 
-          <div id="unparsedBox" class="hint-box" role="note" hidden></div>
+          <div id="unparsedBox" class="hint-box" role="status" aria-live="polite" hidden></div>
         </section>
 
         <!-- Step 2: Bill list (tactile receipt slip) -->
@@ -363,7 +370,10 @@
     </footer>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button type="button" id="toastActionBtn" class="toast-action" hidden></button>
+  </div>
 
   <script src="parser.js"></script>
   <script src="app.js"></script>
