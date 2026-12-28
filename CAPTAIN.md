@@ -90,6 +90,20 @@ Verified by running `node --test tests/parser.test.js`, 46-case parser edge prob
 
 ## 6. Execution Log
 
-*(Updated after each task commit.)*
+- Baseline audit (`b91ab17`): `15/15` parser tests green · live URL `200 OK` · Chromium `360/390/1280` `0px` overflow, `0` `<44px` targets, `0` console errors · 7 parser edge defects + reminder reload bug + missing AI proof strip + spellcheck squiggles + missing `SUBMISSION.md`/`DEMO_SCRIPT.md` identified.
+- `f5332ab` — Plan committed (`CAPTAIN.md`).
+- `f4041d8` — **T1** Fixed 7 parser defects (`/-`, `+`, mixed fractions, `per kg`/`each` after currency, `rupaiye`/`rupai`/`rupaai`/`roopay`, `wala`/`wali`/`wale`, `2*10`/`2 x 10`). **Evidence:** `16/16` Node tests pass (`126ms`).
+- `3f75691` — **T2** Added visible **Engine & Voice Proof** strip (`provider`, `engine`, `latency ms`, `status`, honest cloud-AI/mock note, live Web Speech API status) + explicit **unsaved** sample banner. **Evidence:** Chromium verified `Local browser · 0 keys | BolbillParser v1.0 | 0.2–2.7 ms | Sample · 4/4 (unsaved)`, `0` errors.
+- `d1c6fdc` — **T3** Fixed Step 4 reminder auto-selection on reload, guarded empty/`₹0` reminder state, added `WhatsApp` (`wa.me/?text=...`) deep link. **Evidence:** Chromium verified empty state disabled, reload auto-selected `Karthik (₹250/₹310)`, valid `https://wa.me/?text=...` link.
+- `e362577` — **T4** Disabled `spellcheck` on Tanglish/Hinglish textareas, scrolled `#billSection` into view on **Sample bill** (desktop `top: 84px`), added collapsible **Today's bills** audit log, aligned `theme-color` (`#F3EDE2`). **Evidence:** Chromium `360/390/1280` `0px` overflow, `0` `<44px` targets, `0` errors, `43` unique hexes (`0` purple/blue), `0` secrets.
+- `edf420b` — **T5** Updated `README.md` judge quickstart, created `SUBMISSION.md` (30 Dec copy) and `DEMO_SCRIPT.md` (90s walkthrough). **Evidence:** GitHub Pages run `52238362524` **success**, live URL serves `engineProof`, `whatsappReminderLink`, and `todayLogDetails`.
 
-- Baseline audit: `15/15` parser tests green · live URL `200 OK` · Chromium `360/390/1280` `0px` overflow, `0` `<44px` targets, `0` console errors · 7 parser edge defects + reminder reload bug + missing AI proof strip + spellcheck squiggles + missing `SUBMISSION.md`/`DEMO_SCRIPT.md` identified.
+## 7. Scores Before / After
+
+| Criterion | Weight | Before (`b91ab17`) | After (`edf420b`) | Why it moved |
+|---|---:|---:|---:|---|
+| 1. Problem & Impact | 25% | 7.0 | 8.5 | Added WhatsApp reminder deep link (deck Slide 6) + auditable **Today's bills** log |
+| 2. Working MVP & Reliability | 30% | 6.5 | 8.5 | Fixed 7 parser edge defects + reminder reload bug + empty `₹0` guard + 16/16 tests + Chromium E2E across 3 viewports |
+| 3. AI / Technical Proof & Honesty | 25% | 4.0 | 8.0 | Visible live `provider / engine / latency / status` strip, explicit zero-secret & no-mock-AI disclosure |
+| 4. UX Polish, Demo & Submission | 20% | 6.5 | 8.5 | Zero red squiggles, Sample bill auto-scrolls to receipt on desktop, `README.md` quickstart, `SUBMISSION.md`, `DEMO_SCRIPT.md` |
+| **Weighted Total** | **100%** | **6.00 / 10** | **8.38 / 10** | **+2.38** (honest ceiling without live noisy-counter ASR backend) |
