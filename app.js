@@ -87,6 +87,9 @@
     saveUdhaarBtn: document.getElementById("saveUdhaarBtn"),
     udhaarEmpty: document.getElementById("udhaarEmpty"),
     customerList: document.getElementById("customerList"),
+    todayLogDetails: document.getElementById("todayLogDetails"),
+    todayLogCount: document.getElementById("todayLogCount"),
+    todayLogList: document.getElementById("todayLogList"),
     reminderCustomerSelect: document.getElementById("reminderCustomerSelect"),
     reminderNameInput: document.getElementById("reminderNameInput"),
     reminderAmountInput: document.getElementById("reminderAmountInput"),
@@ -340,6 +343,56 @@
     }
   }
 
+  function renderTodayLog() {
+    if (!els.todayLogDetails || !els.todayLogList) return;
+    const today = localDateKey();
+    const rows = [];
+
+    for (const entry of state.paidEntries) {
+      if (localDateKey(entry.createdAt) !== today) continue;
+      rows.push({
+        createdAt: entry.createdAt,
+        title: "Paid bill",
+        summary: entry.itemsSummary || "Cash bill",
+        amount: Number(entry.amount || 0),
+        kind: "paid",
+        kindLabel: "Paid",
+      });
+    }
+
+    for (const entry of state.udhaarEntries) {
+      if (localDateKey(entry.createdAt) !== today) continue;
+      rows.push({
+        createdAt: entry.createdAt,
+        title: entry.customer.trim(),
+        summary: entry.itemsSummary || "Udhaar bill",
+        amount: Number(entry.amount || 0),
+        kind: entry.paid ? "paid" : "pending",
+        kindLabel: entry.paid ? "Settled" : "Udhaar",
+      });
+    }
+
+    rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    els.todayLogDetails.hidden = rows.length === 0;
+    els.todayLogCount.textContent =
+      rows.length === 1 ? "1 bill" : `${rows.length} bills`;
+
+    els.todayLogList.innerHTML = rows
+      .map(
+        (r) => `
+          <li class="today-log-item">
+            <div class="today-log-meta">
+              <span class="today-log-title">${escapeHtml(r.title)}</span>
+              <span class="log-pill log-pill-${r.kind}">${r.kindLabel}</span>
+              <span class="today-log-sub">${escapeHtml(r.summary)}</span>
+            </div>
+            <strong class="money-figure">₹${parser.formatRupees(r.amount)}</strong>
+          </li>
+        `
+      )
+      .join("");
+  }
+
   function updateSummaryStats() {
     const today = getTodayStats();
     els.todayTotal.textContent = `₹${parser.formatRupees(today.total)}`;
@@ -358,6 +411,7 @@
     } else {
       els.pendingSub.textContent = `${groups.length} customers pending`;
     }
+    renderTodayLog();
   }
 
   function clearParsePreview() {
@@ -479,8 +533,12 @@
         : `Bill ready with ${result.items.length} item${result.items.length === 1 ? "" : "s"}.`
     );
 
-    if (shouldScroll && window.innerWidth < 920) {
-      scrollIntoViewRespectingMotion(els.billSection, "start");
+    if (shouldScroll) {
+      const rect = els.billSection.getBoundingClientRect();
+      const outOfView = rect.top < 64 || rect.bottom > window.innerHeight + 80;
+      if (window.innerWidth < 920 || (isSampleLoad && outOfView)) {
+        scrollIntoViewRespectingMotion(els.billSection, "start");
+      }
     }
   }
 

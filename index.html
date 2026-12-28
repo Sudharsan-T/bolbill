@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#F4EFE6">
+  <meta name="theme-color" content="#F3EDE2">
   <title>Bolbill: Voice bills and udhaar for small shops</title>
   <meta name="description" content="A simple shop counter helper. Speak or type items in Tanglish or Hinglish, build a bill, track daily totals and udhaar, and share polite reminders.">
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
@@ -131,6 +131,9 @@
             id="orderInput"
             class="bill-textarea"
             rows="3"
+            spellcheck="false"
+            autocorrect="off"
+            autocapitalize="off"
             placeholder="Example: 2 kilo arisi @60, 1 litre paal 30, 500g paruppu 120"
             aria-describedby="parsePreview unparsedBox"
           ></textarea>
@@ -333,6 +336,14 @@
           </div>
 
           <div id="customerList" class="customer-list" hidden></div>
+
+          <details id="todayLogDetails" class="today-log" hidden>
+            <summary class="today-log-summary">
+              <span>Today's bills</span>
+              <strong id="todayLogCount" class="money-figure">0</strong>
+            </summary>
+            <ul id="todayLogList" class="today-log-list"></ul>
+          </details>
         </section>
 
         <!-- Step 4: Reminder -->
@@ -367,7 +378,7 @@
           </div>
 
           <label for="reminderText" class="field-label">Reminder message</label>
-          <textarea id="reminderText" class="bill-textarea reminder-preview" rows="4" placeholder="Save udhaar above or enter a name and pending amount to build a polite reminder."></textarea>
+          <textarea id="reminderText" class="bill-textarea reminder-preview" rows="4" spellcheck="false" placeholder="Save udhaar above or enter a name and pending amount to build a polite reminder."></textarea>
 
           <div class="action-row">
             <button type="button" id="speakReminderBtn" class="btn btn-primary btn-pill btn-grow">

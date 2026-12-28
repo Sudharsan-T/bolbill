@@ -1839,6 +1839,117 @@ a {
   flex: 1 1 115px;
 }
 
+/* Collapsible Today's Bills Audit Log */
+.today-log {
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.today-log-summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.today-log-summary::-webkit-details-marker {
+  display: none;
+}
+
+.today-log-summary:hover {
+  background: var(--surface-soft);
+}
+
+.today-log-summary strong {
+  color: var(--green-ink);
+  font-size: 0.82rem;
+}
+
+.today-log-summary strong::after {
+  content: " +";
+}
+
+.today-log[open] .today-log-summary strong::after {
+  content: " −";
+}
+
+.today-log-list {
+  list-style: none;
+  margin: 0;
+  padding: 8px 14px 12px;
+  border-top: 1px dashed var(--border-strong);
+  background: var(--surface-elevated);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.today-log-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.82rem;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.today-log-item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.today-log-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+}
+
+.today-log-title {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.today-log-sub {
+  flex-basis: 100%;
+  font-size: 0.78rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.log-pill {
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+}
+
+.log-pill-paid {
+  background: var(--green-soft);
+  border: 1px solid var(--green-border);
+  color: var(--green-ink);
+}
+
+.log-pill-pending {
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-border);
+  color: var(--amber-ink);
+}
+
 /* ==========================================================================
    Step 4 — Polite Reminder Card
    ========================================================================== */
