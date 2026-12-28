@@ -93,6 +93,7 @@
     reminderText: document.getElementById("reminderText"),
     speakReminderBtn: document.getElementById("speakReminderBtn"),
     stopSpeakBtn: document.getElementById("stopSpeakBtn"),
+    whatsappReminderLink: document.getElementById("whatsappReminderLink"),
     shareReminderBtn: document.getElementById("shareReminderBtn"),
     copyReminderBtn: document.getElementById("copyReminderBtn"),
     ttsStatus: document.getElementById("ttsStatus"),
@@ -845,11 +846,37 @@
     }
   }
 
+  function syncReminderActions() {
+    const text = els.reminderText.value.trim();
+    const hasText = text.length > 0;
+    els.speakReminderBtn.disabled = !hasText;
+    els.shareReminderBtn.disabled = !hasText;
+    els.copyReminderBtn.disabled = !hasText;
+    if (els.whatsappReminderLink) {
+      if (hasText) {
+        els.whatsappReminderLink.href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+        els.whatsappReminderLink.removeAttribute("aria-disabled");
+        els.whatsappReminderLink.classList.remove("is-disabled");
+        els.whatsappReminderLink.tabIndex = 0;
+      } else {
+        els.whatsappReminderLink.href = "https://wa.me/";
+        els.whatsappReminderLink.setAttribute("aria-disabled", "true");
+        els.whatsappReminderLink.classList.add("is-disabled");
+        els.whatsappReminderLink.tabIndex = -1;
+      }
+    }
+  }
+
   function updateReminderPreview() {
-    if (state.reminderEditedManually) return;
-    const name = els.reminderNameInput.value.trim();
-    const amount = Math.max(0, Number(els.reminderAmountInput.value) || 0);
-    els.reminderText.value = parser.buildReminderText(name, amount, state.lang);
+    if (!state.reminderEditedManually) {
+      const name = els.reminderNameInput.value.trim();
+      const amount = Math.max(0, Number(els.reminderAmountInput.value) || 0);
+      els.reminderText.value =
+        !name && amount <= 0
+          ? ""
+          : parser.buildReminderText(name, amount, state.lang);
+    }
+    syncReminderActions();
   }
 
   // Speech recognition (browser built-in)
@@ -1253,7 +1280,17 @@
 
   els.reminderText.addEventListener("input", () => {
     state.reminderEditedManually = true;
+    syncReminderActions();
   });
+
+  if (els.whatsappReminderLink) {
+    els.whatsappReminderLink.addEventListener("click", (event) => {
+      if (!els.reminderText.value.trim()) {
+        event.preventDefault();
+        showToast("Build a reminder message first.");
+      }
+    });
+  }
 
   els.speakReminderBtn.addEventListener("click", speakReminder);
   els.stopSpeakBtn.addEventListener("click", stopSpeaking);
@@ -1275,5 +1312,10 @@
   updateVoiceCapabilityProof();
   renderBill();
   renderUdhaar();
-  updateReminderPreview();
+  const initialGroups = getPendingGroups();
+  if (initialGroups.length > 0) {
+    selectReminderCustomer(initialGroups[0].customer);
+  } else {
+    updateReminderPreview();
+  }
 })();

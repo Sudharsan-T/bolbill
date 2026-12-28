@@ -1032,6 +1032,7 @@ a {
   letter-spacing: -0.005em;
   cursor: pointer;
   text-align: center;
+  text-decoration: none;
   white-space: nowrap;
   transition:
     background-color var(--dur-fast) var(--ease),
@@ -1045,14 +1046,19 @@ a {
   border-radius: var(--radius-pill);
 }
 
-.btn:active:not(:disabled) {
+.btn:active:not(:disabled):not(.is-disabled) {
   transform: scale(0.975);
 }
 
-.btn:disabled {
+.btn:disabled,
+.btn.is-disabled {
   opacity: 0.55;
   cursor: not-allowed;
   box-shadow: none;
+}
+
+.btn.is-disabled {
+  pointer-events: none;
 }
 
 .btn-icon {
