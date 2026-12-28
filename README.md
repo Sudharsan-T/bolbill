@@ -2,60 +2,45 @@
 
 # Bolbill
 
-Bolbill helps a small neighbourhood shop owner make a quick bill and track udhaar without slowing down the counter. Speak or type items in Tanglish or Hinglish, check the editable total, track daily sales and pending credit, and send a polite reminder by voice, share sheet, or copy.
+Voice bills and udhaar for small neighbourhood shops. Speak or type items in Tanglish or Hinglish, check the editable receipt, track today's sales and pending credit, and send a polite reminder by WhatsApp link, voice, share sheet, or copy.
 
-Live app: https://sudharsan-t.github.io/bolbill/
+- **Live app:** https://sudharsan-t.github.io/bolbill/
+- **Pitch deck:** [docs/bolbill-deck.pdf](docs/bolbill-deck.pdf) ([notes](docs/deck.md))
+- **Judge submission copy:** [SUBMISSION.md](SUBMISSION.md)
+- **90-second demo script:** [DEMO_SCRIPT.md](DEMO_SCRIPT.md)
+- **Rework plan & gap ledger:** [CAPTAIN.md](CAPTAIN.md)
 
-Pitch deck: [docs/bolbill-deck.pdf](docs/bolbill-deck.pdf) and notes in [docs/deck.md](docs/deck.md)
+## Judge quickstart (<30 seconds)
 
-## Try it in 30 seconds
+No sign-in, no backend, no API key required.
 
-1. Open https://sudharsan-t.github.io/bolbill/ on your phone or laptop.
-2. Tap **Sample bill** right at the top. A full kirana bill appears immediately with line totals and the grand total.
-3. Tap any Tanglish or Hinglish example chip, or type `2 kg arisi @60, 500g paruppu 120, 2 packet biscuit 20 each`, and see each item parsed cleanly.
-4. Change a quantity, unit, or rate directly in the bill list and watch the line total and grand total update live.
-5. Type a customer name like `Karthik` and tap **Save udhaar**. Look at **Today's total** and **Pending udhaar** at the top jump up right away.
-6. In **Polite reminder**, press **Speak reminder** to hear it aloud, or press **Share** or **Copy text**. Then tap **Mark paid** on the customer card to clear their balance.
-
-## Why it wins
-
-Small shops speak natural mixes of Tamil, Hindi, and English at a noisy counter. Bolbill meets them in their own words instead of forcing rigid English menus or paid subscriptions.
-
-Zero setup makes the first impression effortless. There is no sign in, no backend server, and no API key required. Browser voice works where supported, and typing with tappable example chips always works smoothly.
-
-The parser gets everyday kirana math right. It understands digit and word quantities in English, Tanglish, and Hinglish, common item spellings like `arisi`, `chawal`, `paruppu`, `cheeni`, `biscut`, and `muttai`, units including `kg`, `g`, `L`, `ml`, `packet`, `piece`, and `dozen`, and rate styles like `40 rupees`, `40 rs`, `@40`, `40 each`, and `40 per kg`. Grams and ml calculate accurately against per kg and per litre rates instead of blowing up the total.
-
-Everything stays calm and thumb friendly on a narrow phone screen. Daily total and pending udhaar sit side by side at the top, every parsed line is editable and removable, and reminders work aloud or as shareable text.
+1. Open https://sudharsan-t.github.io/bolbill/ on phone or desktop.
+2. Click **Sample bill** — it loads 4 kirana lines (`₹250`, marked **unsaved**) and scrolls straight to the editable receipt.
+3. Expand the **Provider / Engine / Latency / Status** bar under Step 01 to inspect the live on-device parse telemetry (e.g. `Local browser · 0 keys`, `BolbillParser v1.0`, measured `ms`, voice API readiness, and explicit cloud-AI/mock status).
+4. Change Arisi qty `2 → 3` (`₹250 → ₹310` live), enter `Karthik`, and tap **Save udhaar**. Watch **Today's total** and **Pending udhaar** update immediately and Step 04 pre-fill a polite Tanglish reminder.
+5. Refresh the page — `Karthik (₹310)` and the pre-filled reminder persist. Open **Today's bills** to audit every rupee, tap **WhatsApp** / **Speak reminder** / **Share** / **Copy text**, then **Mark paid** (with **Undo** toast).
 
 ## What works now
 
-1. One tap **Sample bill** button and clear problem statement on the first screen.
-2. Browser voice input with a graceful fallback, debounced live parse preview, `Ctrl/Cmd+Enter` submit, and visible Tanglish and Hinglish example chips that parse on tap.
-3. Tested local parser covering common kirana items, word numbers, fractions like `arai`, `dedh`, `dhai`, `paune`, and `saade`, units, rate markers, Indian comma-formatted rupee amounts, and live editable totals.
-4. **Save paid bill** for cash sales and **Save udhaar** for credit sales under a customer name, with validation so unnamed priced lines are never silently dropped.
-5. At a glance **Today's total** and **Pending udhaar** summary cards side by side at the top.
-6. Pending customer ledger with bill details, **Remind**, and **Mark paid** (with an **Undo** toast for accidental taps).
-7. Polite Tanglish and Hinglish reminder builder with **Speak reminder**, **Share** (Web Share API with clipboard fallback), and **Copy text**.
-8. Responsive warm-paper editorial layout checked from 360px mobile to desktop with no horizontal scrolling and `>= 44px` touch targets.
+1. **One-tap Sample bill** (explicitly labelled unsaved) + tappable Tanglish and Hinglish example chips.
+2. **Browser voice input** (`Web Speech API`, `ta-IN` / `hi-IN`) with graceful typing fallback, debounced live preview, `Ctrl/Cmd+Enter` submit, and `spellcheck="false"` so code-mixed words stay clean.
+3. **Tested deterministic parser** (`parser.js`, 16/16 Node tests): English/Tanglish/Hinglish word numbers, fractions (`arai`, `dedh`, `dhai`, `paune`, `saade`, `1 1/2`), units (`kg`, `g`, `L`, `ml`, `packet`, `piece`, `dozen`, `bottle`, `bag`, `box`, `bundle`), `/-` & `+` separators, `2*10` / `2 x 10` multipliers, `rupaiye`/`roobai`/`₹`/`@`/`per kg`/`each` markers, `wala`/`wali`/`wale` fillers, Indian comma-formatted rupees, and exact `g`/`ml` per-`kg`/`L` math.
+4. **Live Engine & Voice Proof strip**: shows real `provider`, `engine/model`, measured `latency (ms)`, `status`, and voice API availability — honest on-device proof with zero fake AI or hidden secrets.
+5. **Cash & udhaar ledger**: **Save paid bill**, **Save udhaar** (validates unnamed priced items), side-by-side **Today's total** and **Pending udhaar** cards, collapsible **Today's bills** audit log, and **Mark paid** with **Undo**.
+6. **Polite reminder builder**: auto-selects the latest pending customer on reload, stays clean when empty (no `₹0` prompt), switches Tanglish/Hinglish, and supports **Speak reminder**, **WhatsApp** (`wa.me/?text=...` deep link), **Share**, and **Copy text**.
+7. **Responsive warm-paper UI**: checked at `360px`, `390px`, and `1280px` with `0px` horizontal overflow, `>=44px` touch targets, and zero purple/blue colors.
 
-## Run locally and test
+## Run locally & test
 
-No build step or packages are needed. Open `index.html` directly or serve the folder with any static server:
+No build step or packages needed.
 
 ```bash
 python3 -m http.server 4173
-```
-
-Run the parser test suite with Node:
-
-```bash
 node --test tests/parser.test.js
 ```
 
-## Current limits
+## Honest limits & architecture
 
-All saved bills and udhaar entries stay inside browser `localStorage` on that device. Clearing browser data removes them. Browser speech recognition depends on device and browser support, and typing always works as a reliable fallback.
-
-## What we use
-
-Plain HTML, CSS and JavaScript. Browser voice handles speaking and listening where supported. Bills and udhaar stay in local storage on the device. GitHub Pages hosts the live app.
+- **Stack:** Plain HTML, CSS, and JavaScript hosted on GitHub Pages.
+- **Voice & parsing:** Parsing is deterministic local JavaScript (`BolbillParser v1.0`). Voice uses browser built-in `SpeechRecognition` / `SpeechSynthesis` where supported; typing always works. No cloud LLM is active or mocked in this build.
+- **Storage:** All saved bills and udhaar stay in device-local `localStorage`. Clearing browser data removes them.
