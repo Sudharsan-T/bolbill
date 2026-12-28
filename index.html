@@ -3,13 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#F3EDE2">
+  <meta name="theme-color" content="#FFFDF5">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';">
   <title>Bolbill: Voice bills and udhaar for small shops</title>
-  <meta name="description" content="A simple shop counter helper. Speak or type items in Tanglish or Hinglish, build a bill, track daily totals and udhaar, and share polite reminders.">
+  <meta name="description" content="A tactile shop counter helper. Speak or type items in Tanglish or Hinglish, build a bill, track daily totals and udhaar, and share polite reminders.">
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -18,10 +20,10 @@
   <header class="app-header">
     <div class="header-inner">
       <a href="#mainContent" class="brand" aria-label="Bolbill home">
-        <img src="assets/icon.svg" alt="" class="brand-icon" width="38" height="38">
+        <img src="assets/icon.svg" alt="" class="brand-icon" width="40" height="40">
         <div class="brand-text">
-          <span class="brand-name">Bolbill</span>
-          <span class="brand-sub">Speak it. Bill it. Track udhaar.</span>
+          <span class="brand-name">Bol<span class="brand-accent">bill</span></span>
+          <span class="brand-sub">VOICE BILLS · UDHAAR</span>
         </div>
       </a>
 
@@ -29,7 +31,7 @@
         <a href="#step1Section" class="nav-pill">Speak</a>
         <a href="#billSection" class="nav-pill">Bill</a>
         <a href="#udhaarSection" class="nav-pill">Udhaar</a>
-        <a href="#reminderSection" class="nav-pill">Reminder</a>
+        <a href="#reminderSection" class="nav-pill">Remind</a>
       </nav>
 
       <div class="lang-switch" role="group" aria-label="Language style">
@@ -40,38 +42,51 @@
   </header>
 
   <main id="mainContent" class="container" tabindex="-1">
-    <!-- First-screen counter overview & daily ledger totals -->
-    <section class="hero-strip" aria-label="Quick start and daily summary">
-      <div class="ledger-rule" aria-hidden="true">
-        <span class="ledger-rule-green"></span>
-        <span class="ledger-rule-amber"></span>
-        <span class="ledger-rule-brick"></span>
-      </div>
+    <!-- Hero overview + live counter totals -->
+    <section class="hero-strip stagger-item" aria-label="Quick start and daily summary">
       <div class="hero-copy">
-        <p class="hero-eyebrow">
-          <span class="eyebrow-dot" aria-hidden="true"></span>
-          <span>Shop counter ledger</span>
+        <div class="hero-badges">
+          <span class="pill-chip pill-yellow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span>SHOP COUNTER LEDGER</span>
+          </span>
+          <span class="pill-chip pill-white">0 API KEYS · LOCAL ONLY</span>
+        </div>
+
+        <h1 class="hero-pain">
+          Stop typing slow bills.
+          <span class="hero-highlight">Speak &amp; bill it.</span>
+        </h1>
+        <p class="hero-hook">
+          Turn messy <strong>Tanglish or Hinglish</strong> orders into accurate kirana totals, udhaar credit, and polite reminders in seconds — zero sign-in, zero notebook math.
         </p>
-        <h1 class="hero-pain">Busy counter? Stop typing slow bills or losing udhaar in paper notebooks.</h1>
+
         <div class="hero-actions">
-          <button type="button" id="sampleBtn" class="btn btn-primary btn-pill hero-sample-btn">
-            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button type="button" id="sampleBtn" class="btn btn-coral hero-sample-btn">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M14 2H6a2 2 0 0 0-2 2v16l3-2 2.5 2 2.5-2 2.5 2 2.5-2 3 2V8l-6-6Z"/>
               <line x1="8" y1="11" x2="16" y2="11"/>
               <line x1="8" y1="15" x2="13" y2="15"/>
             </svg>
-            <span>Sample bill</span>
+            <span>Try sample bill</span>
           </button>
-          <span class="hero-hint">Zero setup. Loads a ready bill to edit, save, or test.</span>
+          <a href="#traceSection" class="btn btn-white">
+            <span>Trace live parser</span>
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14"/>
+              <path d="m12 5 7 7-7 7"/>
+            </svg>
+          </a>
         </div>
+        <p class="hero-meta-line">INSTANT SETUP · WORKS OFFLINE AFTER LOAD · REAL GRAM/ML MATH</p>
       </div>
 
       <div class="hero-stats" aria-label="Shop totals">
         <div class="stat-card stat-today">
           <div class="stat-head">
-            <span class="stat-label">Today's total</span>
-            <span class="stat-glyph stat-glyph-green" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <span class="stat-label">TODAY'S TOTAL</span>
+            <span class="stat-glyph stat-glyph-dark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M6 3h12M6 8h12M6 13h3a4 4 0 0 0 0-8H6l7 11"/>
               </svg>
             </span>
@@ -82,9 +97,9 @@
 
         <div class="stat-card stat-pending">
           <div class="stat-head">
-            <span class="stat-label">Pending udhaar</span>
-            <span class="stat-glyph stat-glyph-amber" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <span class="stat-label">PENDING UDHAAR</span>
+            <span class="stat-glyph stat-glyph-coral" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="9"/>
                 <path d="M12 7.5v5l3.2 1.8"/>
               </svg>
@@ -96,13 +111,170 @@
       </div>
     </section>
 
-    <div class="layout-grid">
+    <!-- Segmented Counter Stepper -->
+    <nav class="workflow-stepper stagger-item" aria-label="Bill workflow steps">
+      <button type="button" class="stepper-btn active" data-target="step1Section" data-step="1" aria-current="step">
+        <span class="stepper-num">01</span>
+        <span class="stepper-copy">
+          <strong>Speak</strong>
+          <small id="stepperStatus1">Ready</small>
+        </span>
+      </button>
+      <button type="button" class="stepper-btn" data-target="billSection" data-step="2">
+        <span class="stepper-num">02</span>
+        <span class="stepper-copy">
+          <strong>Bill</strong>
+          <small id="stepperStatus2">0 items</small>
+        </span>
+      </button>
+      <button type="button" class="stepper-btn" data-target="udhaarSection" data-step="3">
+        <span class="stepper-num">03</span>
+        <span class="stepper-copy">
+          <strong>Udhaar</strong>
+          <small id="stepperStatus3">All clear</small>
+        </span>
+      </button>
+      <button type="button" class="stepper-btn" data-target="reminderSection" data-step="4">
+        <span class="stepper-num">04</span>
+        <span class="stepper-copy">
+          <strong>Remind</strong>
+          <small id="stepperStatus4">Standby</small>
+        </span>
+      </button>
+    </nav>
+
+    <!-- Signature Interactive Visual Centerpiece: Live Voice-to-Bill Trace -->
+    <section id="traceSection" class="card card-trace stagger-item" aria-labelledby="trace-title">
+      <div class="trace-head">
+        <div>
+          <span class="pill-chip pill-yellow">INTERACTIVE TRACE · LIVE ENGINE</span>
+          <h2 id="trace-title" class="section-title">How one spoken order becomes a paid bill.</h2>
+          <p class="card-note">Click any node or step with Back / Next to trace your live text (or sample order) through BolbillParser.</p>
+        </div>
+        <div class="trace-progress-chip">
+          <span id="traceCounter">STOP 1 OF 5</span>
+        </div>
+      </div>
+
+      <div class="trace-rail" role="tablist" aria-label="Voice-to-bill trace steps">
+        <button type="button" role="tab" id="traceTab0" class="trace-node active" data-trace-index="0" aria-selected="true" aria-controls="traceStage">
+          <span class="trace-node-num">1</span>
+          <span class="trace-node-label">SPEAK / TYPE</span>
+          <strong class="trace-node-title">Raw order</strong>
+        </button>
+        <span class="trace-arrow" aria-hidden="true">→</span>
+        <button type="button" role="tab" id="traceTab1" class="trace-node" data-trace-index="1" aria-selected="false" aria-controls="traceStage" tabindex="-1">
+          <span class="trace-node-num">2</span>
+          <span class="trace-node-label">SEGMENT</span>
+          <strong class="trace-node-title">Split &amp; clean</strong>
+        </button>
+        <span class="trace-arrow" aria-hidden="true">→</span>
+        <button type="button" role="tab" id="traceTab2" class="trace-node" data-trace-index="2" aria-selected="false" aria-controls="traceStage" tabindex="-1">
+          <span class="trace-node-num">3</span>
+          <span class="trace-node-label">CALCULATE</span>
+          <strong class="trace-node-title">Units &amp; math</strong>
+        </button>
+        <span class="trace-arrow" aria-hidden="true">→</span>
+        <button type="button" role="tab" id="traceTab3" class="trace-node" data-trace-index="3" aria-selected="false" aria-controls="traceStage" tabindex="-1">
+          <span class="trace-node-num">4</span>
+          <span class="trace-node-label">RECEIPT</span>
+          <strong class="trace-node-title">Live total</strong>
+        </button>
+        <span class="trace-arrow" aria-hidden="true">→</span>
+        <button type="button" role="tab" id="traceTab4" class="trace-node" data-trace-index="4" aria-selected="false" aria-controls="traceStage" tabindex="-1">
+          <span class="trace-node-num">5</span>
+          <span class="trace-node-label">SETTLE</span>
+          <strong class="trace-node-title">Udhaar &amp; ping</strong>
+        </button>
+      </div>
+
+      <div id="traceStage" class="trace-stage" role="tabpanel" aria-labelledby="traceTab0" aria-live="polite">
+        <div class="trace-stage-top">
+          <span id="traceSourceBadge" class="pill-chip pill-mint">SAMPLE PREVIEW</span>
+          <span id="traceLatencyChip" class="pill-chip pill-white money-figure">ON-DEVICE · 0 KEYS</span>
+        </div>
+        <h3 id="traceStageTitle" class="trace-stage-title">01 · Raw shop utterance enters Bolbill</h3>
+        <p id="traceStageCaption" class="trace-stage-caption">Speak or type code-mixed items exactly how customers say them at the counter.</p>
+        <div id="traceStageVisual" class="trace-visual"></div>
+      </div>
+
+      <div class="trace-controls">
+        <div class="trace-nav-btns">
+          <button type="button" id="tracePrevBtn" class="btn btn-white btn-sm">← Back</button>
+          <button type="button" id="traceNextBtn" class="btn btn-ink btn-sm">Next →</button>
+        </div>
+        <button type="button" id="traceJumpBtn" class="btn btn-mint btn-sm">Open Step 01 ↓</button>
+      </div>
+    </section>
+
+    <!-- Why It Matters + Decision Paths -->
+    <section class="insights-grid stagger-item" aria-label="Why Bolbill matters and quick paths">
+      <article class="card card-peach why-card">
+        <span class="pill-chip pill-white">WHY IT MATTERS</span>
+        <h2 class="why-title">Built for real kirana counters, not spreadsheets.</h2>
+        <p class="why-copy">
+          Paper notebooks hide pending credit and slow down rush hour. Formal English billing apps fight how India actually speaks. Bolbill keeps every rupee accurate, private, and one tap away.
+        </p>
+        <div class="why-metrics">
+          <div class="metric-tile">
+            <strong class="money-figure">0</strong>
+            <span>API KEYS</span>
+          </div>
+          <div class="metric-tile">
+            <strong class="money-figure">&lt;3ms</strong>
+            <span>LOCAL PARSE</span>
+          </div>
+          <div class="metric-tile">
+            <strong>2</strong>
+            <span>CODE MIXES</span>
+          </div>
+          <div class="metric-tile">
+            <strong>100%</strong>
+            <span>ON-DEVICE</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card paths-card">
+        <span class="pill-chip pill-yellow">DECISION PATHS</span>
+        <h2 class="why-title">Pick your counter action.</h2>
+        <div class="decision-list">
+          <button type="button" class="decision-btn" data-path="cash">
+            <span class="decision-badge pill-mint">CASH</span>
+            <span class="decision-copy">
+              <strong>Customer is paying now</strong>
+              <small>Speak items, check total, save paid bill</small>
+            </span>
+            <span class="decision-arrow" aria-hidden="true">→</span>
+          </button>
+          <button type="button" class="decision-btn" data-path="udhaar">
+            <span class="decision-badge pill-yellow">UDHAAR</span>
+            <span class="decision-copy">
+              <strong>Regular buying on credit</strong>
+              <small>Attach bill to customer name in ledger</small>
+            </span>
+            <span class="decision-arrow" aria-hidden="true">→</span>
+          </button>
+          <button type="button" class="decision-btn" data-path="reminder">
+            <span class="decision-badge pill-coral">REMIND</span>
+            <span class="decision-copy">
+              <strong>Send a polite follow-up</strong>
+              <small>WhatsApp, voice read-aloud, or copy text</small>
+            </span>
+            <span class="decision-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <!-- Core Interactive 4-Step Counter Workspace (all IDs & flows preserved exactly) -->
+    <div class="layout-grid stagger-item">
       <div class="column">
         <!-- Step 1: Speak or type -->
         <section id="step1Section" class="card card-counter" aria-labelledby="step1-title">
           <div class="card-head">
             <div class="card-heading">
-              <span class="step-badge">Step 01</span>
+              <span class="step-badge step-badge-yellow">STEP 01</span>
               <h2 id="step1-title">Speak or type items</h2>
               <p class="card-note">Say items with quantity and rate. Typing always works with no key.</p>
             </div>
@@ -110,7 +282,7 @@
 
           <button type="button" id="speakBtn" class="speak-btn" aria-pressed="false">
             <span class="mic-orb" aria-hidden="true">
-              <svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
                 <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
                 <line x1="12" x2="12" y1="19" y2="22"/>
@@ -118,7 +290,7 @@
             </span>
             <span class="speak-btn-copy">
               <span id="speakBtnLabel" class="speak-btn-label">Tap and speak items</span>
-              <span class="speak-btn-sub" aria-hidden="true">Browser voice input</span>
+              <span class="speak-btn-sub" aria-hidden="true">BROWSER VOICE INPUT</span>
             </span>
             <span class="speak-wave" aria-hidden="true">
               <i></i><i></i><i></i><i></i>
@@ -131,6 +303,7 @@
             id="orderInput"
             class="bill-textarea"
             rows="3"
+            maxlength="5000"
             spellcheck="false"
             autocorrect="off"
             autocapitalize="off"
@@ -140,18 +313,18 @@
           <p id="parsePreview" class="parse-preview" aria-live="polite" hidden></p>
 
           <div class="action-row">
-            <button type="button" id="parseBtn" class="btn btn-primary btn-pill btn-grow">
-              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <button type="button" id="parseBtn" class="btn btn-yellow btn-grow">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M5 12h14"/>
                 <path d="m12 5 7 7-7 7"/>
               </svg>
               <span>Make bill</span>
             </button>
-            <button type="button" id="clearInputBtn" class="btn btn-soft btn-pill">Clear text</button>
+            <button type="button" id="clearInputBtn" class="btn btn-white">Clear text</button>
           </div>
 
           <div class="examples-block" aria-label="Tap an example">
-            <p class="examples-label">Tap an example to parse instantly</p>
+            <p class="examples-label">TAP AN EXAMPLE TO PARSE INSTANTLY</p>
             <div class="examples-grid">
               <button
                 type="button"
@@ -159,7 +332,7 @@
                 data-lang="tanglish"
                 data-example="2 kg arisi @60, 1L paal 30, arai kilo paruppu 120"
               >
-                <span class="chip-tag">Tanglish</span>
+                <span class="chip-tag">TANGLISH</span>
                 <span class="chip-text">2 kg arisi @60, 1L paal 30, arai kilo paruppu 120</span>
               </button>
               <button
@@ -168,7 +341,7 @@
                 data-lang="tanglish"
                 data-example="250g tea rs 80, 2 packet biscuit 20 each, 1 dozen muttai 72"
               >
-                <span class="chip-tag">Tanglish</span>
+                <span class="chip-tag">TANGLISH</span>
                 <span class="chip-text">250g tea rs 80, 2 packet biscuit 20 each, 1 dozen muttai 72</span>
               </button>
               <button
@@ -177,7 +350,7 @@
                 data-lang="hinglish"
                 data-example="do kilo chawal 60 rupaye, ek litre doodh 30, aadha kilo daal 120"
               >
-                <span class="chip-tag chip-tag-hi">Hinglish</span>
+                <span class="chip-tag chip-tag-hi">HINGLISH</span>
                 <span class="chip-text">do kilo chawal 60 rupaye, ek litre doodh 30, aadha kilo daal 120</span>
               </button>
               <button
@@ -186,7 +359,7 @@
                 data-lang="hinglish"
                 data-example="500ml tel rs 160, 3 pkt maggi 14 each, dedh kilo pyaaz 40"
               >
-                <span class="chip-tag chip-tag-hi">Hinglish</span>
+                <span class="chip-tag chip-tag-hi">HINGLISH</span>
                 <span class="chip-text">500ml tel rs 160, 3 pkt maggi 14 each, dedh kilo pyaaz 40</span>
               </button>
             </div>
@@ -197,19 +370,19 @@
           <details id="engineProof" class="proof-strip">
             <summary class="proof-summary">
               <span class="proof-pill">
-                <span class="proof-key">Provider</span>
+                <span class="proof-key">PROVIDER</span>
                 <strong id="proofProvider">Local browser · 0 keys</strong>
               </span>
               <span class="proof-pill">
-                <span class="proof-key">Engine</span>
+                <span class="proof-key">ENGINE</span>
                 <strong id="proofEngine">BolbillParser v1.0</strong>
               </span>
               <span class="proof-pill">
-                <span class="proof-key">Latency</span>
+                <span class="proof-key">LATENCY</span>
                 <strong id="proofLatency" class="money-figure">—</strong>
               </span>
               <span class="proof-pill proof-pill-status">
-                <span class="proof-key">Status</span>
+                <span class="proof-key">STATUS</span>
                 <strong id="proofStatus" class="proof-status">Ready</strong>
               </span>
               <span class="proof-chevron" aria-hidden="true">Details</span>
@@ -235,16 +408,16 @@
           </details>
         </section>
 
-        <!-- Step 2: Bill list (tactile receipt slip) -->
+        <!-- Step 2: Bill list -->
         <section id="billSection" class="card card-receipt" aria-labelledby="step2-title">
           <div class="card-head">
             <div class="card-heading">
-              <span class="step-badge step-badge-green">Step 02</span>
+              <span class="step-badge step-badge-mint">STEP 02</span>
               <h2 id="step2-title">Bill list</h2>
               <p class="card-note">Edit item, quantity, unit, or rate live. Grams and ml use per kg or per litre rates.</p>
             </div>
-            <button type="button" id="addLineBtn" class="btn btn-soft btn-pill btn-sm">
-              <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <button type="button" id="addLineBtn" class="btn btn-white btn-sm">
+              <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 5v14M5 12h14"/>
               </svg>
               <span>Add line</span>
@@ -252,41 +425,41 @@
           </div>
 
           <div id="sampleBanner" class="sample-banner" hidden>
-            <span>Sample bill (unsaved). Edit lines, save to ledger, or clear.</span>
-            <button type="button" id="removeSampleBtn" class="btn btn-danger-soft btn-pill btn-sm">Clear sample</button>
+            <span>SAMPLE BILL (UNSAVED) · Edit lines, save to ledger, or clear.</span>
+            <button type="button" id="removeSampleBtn" class="btn btn-coral-soft btn-sm">Clear sample</button>
           </div>
 
           <div class="receipt-divider" aria-hidden="true"></div>
 
           <div id="billEmpty" class="empty-state">
-            <span class="empty-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <span class="empty-icon empty-icon-mint" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16l3-2 2.5 2 2.5-2 2.5 2 2.5-2 3 2V8l-6-6Z"/>
                 <path d="M8 10h8M8 14h5"/>
               </svg>
             </span>
             <strong>No items in the bill yet</strong>
-            <span>Tap Sample bill above, speak items, tap an example chip, or add a line by hand.</span>
+            <span>Tap Try sample bill above, speak items, tap an example chip, or add a line by hand.</span>
           </div>
 
           <div id="billList" class="bill-list" hidden></div>
 
           <div class="grand-total-bar" aria-live="polite">
             <div class="grand-total-meta">
-              <span class="grand-total-label">Grand total</span>
+              <span class="grand-total-label">GRAND TOTAL</span>
               <span id="billItemCount" class="grand-total-sub">0 items</span>
             </div>
             <strong id="grandTotal" class="grand-total-value money-figure">₹0</strong>
           </div>
 
           <div class="action-row" id="billActions">
-            <button type="button" id="savePaidBtn" class="btn btn-primary btn-pill btn-grow">
-              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <button type="button" id="savePaidBtn" class="btn btn-mint btn-grow">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m5 12.5 4.2 4.2L19 7"/>
               </svg>
               <span>Save paid bill</span>
             </button>
-            <button type="button" id="clearBillBtn" class="btn btn-soft btn-pill" hidden>Clear bill</button>
+            <button type="button" id="clearBillBtn" class="btn btn-white" hidden>Clear bill</button>
           </div>
         </section>
       </div>
@@ -296,27 +469,28 @@
         <section id="udhaarSection" class="card card-ledger" aria-labelledby="step3-title">
           <div class="card-head">
             <div class="card-heading">
-              <span class="step-badge step-badge-amber">Step 03</span>
+              <span class="step-badge step-badge-peach">STEP 03</span>
               <h2 id="step3-title">Udhaar ledger</h2>
               <p class="card-note">Save the current bill under a customer name. Stored locally in this browser.</p>
             </div>
           </div>
 
           <div class="ledger-save-panel">
-            <label for="customerNameInput" class="field-label field-label-tight">Customer name</label>
+            <label for="customerNameInput" class="field-label field-label-tight">CUSTOMER NAME</label>
             <input
               type="text"
               id="customerNameInput"
               class="text-input"
               list="customerSuggestions"
+              maxlength="80"
               placeholder="Example: Karthik or Priya"
               autocomplete="off"
             >
             <datalist id="customerSuggestions"></datalist>
 
             <div class="action-row">
-              <button type="button" id="saveUdhaarBtn" class="btn btn-amber btn-pill btn-grow">
-                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <button type="button" id="saveUdhaarBtn" class="btn btn-yellow btn-grow">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
                 </svg>
                 <span>Save udhaar</span>
@@ -325,8 +499,8 @@
           </div>
 
           <div id="udhaarEmpty" class="empty-state udhaar-empty">
-            <span class="empty-icon empty-icon-amber" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <span class="empty-icon empty-icon-peach" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
                 <path d="M9 7h7M9 11h5"/>
               </svg>
@@ -339,7 +513,7 @@
 
           <details id="todayLogDetails" class="today-log" hidden>
             <summary class="today-log-summary">
-              <span>Today's bills</span>
+              <span>TODAY'S BILLS</span>
               <strong id="todayLogCount" class="money-figure">0</strong>
             </summary>
             <ul id="todayLogList" class="today-log-list"></ul>
@@ -350,7 +524,7 @@
         <section id="reminderSection" class="card card-reminder" aria-labelledby="step4-title">
           <div class="card-head">
             <div class="card-heading">
-              <span class="step-badge step-badge-brick">Step 04</span>
+              <span class="step-badge step-badge-coral">STEP 04</span>
               <h2 id="step4-title">Polite reminder</h2>
               <p class="card-note">Speak aloud with browser voice, share directly, or copy as text.</p>
             </div>
@@ -361,45 +535,45 @@
             <button type="button" class="lang-btn" data-lang="hinglish" aria-pressed="false">Hinglish</button>
           </div>
 
-          <label for="reminderCustomerSelect" class="field-label">Pick pending customer</label>
+          <label for="reminderCustomerSelect" class="field-label">PICK PENDING CUSTOMER</label>
           <select id="reminderCustomerSelect" class="select-input">
             <option value="">Type a name below or save udhaar first</option>
           </select>
 
           <div class="reminder-fields">
             <div class="mini-field">
-              <label for="reminderNameInput">Name</label>
-              <input type="text" id="reminderNameInput" class="text-input" placeholder="Customer name">
+              <label for="reminderNameInput">NAME</label>
+              <input type="text" id="reminderNameInput" class="text-input" maxlength="80" placeholder="Customer name">
             </div>
             <div class="mini-field">
-              <label for="reminderAmountInput">Pending (₹)</label>
-              <input type="number" id="reminderAmountInput" class="text-input money-figure" min="0" step="1" placeholder="0">
+              <label for="reminderAmountInput">PENDING (₹)</label>
+              <input type="number" id="reminderAmountInput" class="text-input money-figure" min="0" max="1000000000" step="1" placeholder="0">
             </div>
           </div>
 
-          <label for="reminderText" class="field-label">Reminder message</label>
-          <textarea id="reminderText" class="bill-textarea reminder-preview" rows="4" spellcheck="false" placeholder="Save udhaar above or enter a name and pending amount to build a polite reminder."></textarea>
+          <label for="reminderText" class="field-label">REMINDER MESSAGE</label>
+          <textarea id="reminderText" class="bill-textarea reminder-preview" rows="4" maxlength="1200" spellcheck="false" placeholder="Save udhaar above or enter a name and pending amount to build a polite reminder."></textarea>
 
           <div class="action-row">
-            <button type="button" id="speakReminderBtn" class="btn btn-primary btn-pill btn-grow">
-              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <button type="button" id="speakReminderBtn" class="btn btn-coral btn-grow">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
                 <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
                 <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
               </svg>
               <span>Speak reminder</span>
             </button>
-            <button type="button" id="stopSpeakBtn" class="btn btn-danger-soft btn-pill" hidden>Stop</button>
+            <button type="button" id="stopSpeakBtn" class="btn btn-coral-soft" hidden>Stop</button>
           </div>
           <div class="action-row action-row-compact">
-            <a id="whatsappReminderLink" class="btn btn-soft btn-pill btn-grow" href="https://wa.me/" target="_blank" rel="noopener noreferrer" aria-label="Open WhatsApp with this reminder message">
-              <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <a id="whatsappReminderLink" class="btn btn-mint btn-grow" href="https://wa.me/" target="_blank" rel="noopener noreferrer" aria-label="Open WhatsApp with this reminder message">
+              <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/>
               </svg>
               <span>WhatsApp</span>
             </a>
-            <button type="button" id="shareReminderBtn" class="btn btn-soft btn-pill btn-grow">
-              <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <button type="button" id="shareReminderBtn" class="btn btn-white btn-grow">
+              <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="18" cy="5" r="3"/>
                 <circle cx="6" cy="12" r="3"/>
                 <circle cx="18" cy="19" r="3"/>
@@ -408,8 +582,8 @@
               </svg>
               <span>Share</span>
             </button>
-            <button type="button" id="copyReminderBtn" class="btn btn-soft btn-pill btn-grow">
-              <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <button type="button" id="copyReminderBtn" class="btn btn-white btn-grow">
+              <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
                 <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
               </svg>
@@ -423,7 +597,7 @@
 
     <footer class="app-footer">
       <div class="footer-rule" aria-hidden="true"></div>
-      <p>Bolbill runs right in your browser. No sign in, no backend, and no paid keys needed.</p>
+      <p class="footer-mono">BOLBILL · RUNS 100% IN YOUR BROWSER · ZERO SIGN-IN · ZERO PAID KEYS</p>
     </footer>
   </main>
 

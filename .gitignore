@@ -3,9 +3,20 @@
 .env.*
 *.env
 .envrc
+.npmrc
+.pypirc
 secrets.*
 *.secret
 *.secrets
+credentials.json
+service-account*.json
+
+# Local databases and build output
+*.sqlite
+*.sqlite3
+*.db
+dist/
+build/
 
 # Private keys and certificates
 *.key

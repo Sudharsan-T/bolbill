@@ -408,3 +408,50 @@ test("handles /- separators, + separators, mixed fractions, per kg after currenc
   assert.equal(multStar.items[1].price, 15);
   assert.equal(multStar.total, 65);
 });
+
+test("security regression: prototype keys never leak as units", () => {
+  const protoInputs = [
+    "2 constructor 50",
+    "2 toString 50",
+    "2 __proto__ 50",
+    "2 valueOf 50",
+    "2 hasOwnProperty 50",
+  ];
+  for (const input of protoInputs) {
+    const res = parseBillText(input);
+    for (const item of res.items) {
+      assert.equal(typeof item.unit, "string", `unit must be string for: ${input}`);
+      assert.equal(item.unit, "piece", `unexpected unit for: ${input}`);
+    }
+  }
+  const ctor = parseBillText("2 constructor 50");
+  assert.equal(ctor.items.length, 1);
+  assert.equal(ctor.items[0].unit, "piece");
+  assert.equal(ctor.items[0].lineTotal, 100);
+});
+
+test("security regression: bounds pathological input length, segments, commas, and non-finite numbers", () => {
+  const longInput = Array(200).fill("1 kg rice 50").join(", ");
+  const longRes = parseBillText(longInput);
+  assert.ok(longRes.items.length <= 100, "segment count should be capped at 100");
+
+  const hugeCommas = "1," + Array(500).fill("234").join(",") + " bag arisi 50";
+  const t0 = performance.now();
+  const commaRes = parseBillText(hugeCommas);
+  const elapsed = performance.now() - t0;
+  assert.ok(elapsed < 200, `comma-heavy parse should stay fast, took ${elapsed}ms`);
+  assert.ok(Array.isArray(commaRes.items));
+
+  const validIndian = parseBillText("1 bag rice ₹1,20,000, 500g dal 120");
+  assert.equal(validIndian.items.length, 2);
+  assert.equal(validIndian.items[0].price, 120000);
+  assert.equal(validIndian.items[1].lineTotal, 60);
+
+  assert.equal(computeLineTotal(Infinity, "kg", 50), 0);
+  assert.equal(computeLineTotal(2, "kg", Infinity), 0);
+  assert.equal(computeLineTotal(-3, "kg", 50), 0);
+  assert.equal(computeLineTotal(2, "kg", -50), 0);
+  assert.equal(computeLineTotal(NaN, "g", 100), 0);
+  assert.equal(formatRupees(Infinity), "0");
+  assert.equal(formatRupees(NaN), "0");
+});

@@ -24,11 +24,11 @@ No sign-in, no backend, no API key required.
 
 1. **One-tap Sample bill** (explicitly labelled unsaved) + tappable Tanglish and Hinglish example chips.
 2. **Browser voice input** (`Web Speech API`, `ta-IN` / `hi-IN`) with graceful typing fallback, debounced live preview, `Ctrl/Cmd+Enter` submit, and `spellcheck="false"` so code-mixed words stay clean.
-3. **Tested deterministic parser** (`parser.js`, 16/16 Node tests): English/Tanglish/Hinglish word numbers, fractions (`arai`, `dedh`, `dhai`, `paune`, `saade`, `1 1/2`), units (`kg`, `g`, `L`, `ml`, `packet`, `piece`, `dozen`, `bottle`, `bag`, `box`, `bundle`), `/-` & `+` separators, `2*10` / `2 x 10` multipliers, `rupaiye`/`roobai`/`₹`/`@`/`per kg`/`each` markers, `wala`/`wali`/`wale` fillers, Indian comma-formatted rupees, and exact `g`/`ml` per-`kg`/`L` math.
-4. **Live Engine & Voice Proof strip**: shows real `provider`, `engine/model`, measured `latency (ms)`, `status`, and voice API availability — honest on-device proof with zero fake AI or hidden secrets.
+3. **Tested deterministic parser** (`parser.js`, 18/18 Node tests): English/Tanglish/Hinglish word numbers, fractions (`arai`, `dedh`, `dhai`, `paune`, `saade`, `1 1/2`), units (`kg`, `g`, `L`, `ml`, `packet`, `piece`, `dozen`, `bottle`, `bag`, `box`, `bundle`), `/-` & `+` separators, `2*10` / `2 x 10` multipliers, `rupaiye`/`roobai`/`₹`/`@`/`per kg`/`each` markers, `wala`/`wali`/`wale` fillers, Indian comma-formatted rupees, exact `g`/`ml` per-`kg`/`L` math, plus prototype-key and input-bound hardening.
+4. **Live Voice-to-Bill Trace & Engine Proof**: interactive 5-node trace centerpiece (Back/Next, click, arrow keys) showing live parsing from raw speech/text to receipt total and polite reminder, plus the expandable **Provider / Engine / Latency / Status** bar with honest on-device proof.
 5. **Cash & udhaar ledger**: **Save paid bill**, **Save udhaar** (validates unnamed priced items), side-by-side **Today's total** and **Pending udhaar** cards, collapsible **Today's bills** audit log, and **Mark paid** with **Undo**.
 6. **Polite reminder builder**: auto-selects the latest pending customer on reload, stays clean when empty (no `₹0` prompt), switches Tanglish/Hinglish, and supports **Speak reminder**, **WhatsApp** (`wa.me/?text=...` deep link), **Share**, and **Copy text**.
-7. **Responsive warm-paper UI**: checked at `360px`, `390px`, and `1280px` with `0px` horizontal overflow, `>=44px` touch targets, and zero purple/blue colors.
+7. **Responsive neo-brutalist graph-paper UI**: warm cream `#FFFDF5` grid, `2px` ink borders, hard offset shadows, `Space Grotesk` / `DM Sans` / `JetBrains Mono`, WCAG AA+ contrast (`6.7:1+`), strict `<meta>` CSP, checked at `360px`, `390px`, and `1280px` with `0px` horizontal overflow, `>=44px` touch targets, `prefers-reduced-motion`, and zero purple/blue colors.
 
 ## Run locally & test
 

@@ -3,6 +3,24 @@
 
   const UDHAAR_STORAGE_KEY = "bolbill_udhaar_v1";
   const PAID_STORAGE_KEY = "bolbill_paid_v1";
+  const MAX_STORED_ENTRIES = 500;
+  const MAX_MONEY = 1000000000;
+  const MAX_WHATSAPP_CHARS = 1500;
+  const TRACE_STEP_META = [
+    { target: "step1Section", jumpLabel: "Open Step 01 ↓" },
+    { target: "step1Section", jumpLabel: "Open Step 01 ↓" },
+    { target: "billSection", jumpLabel: "Open Step 02 ↓" },
+    { target: "billSection", jumpLabel: "Open Step 02 ↓" },
+    { target: "reminderSection", jumpLabel: "Open Step 04 ↓" },
+  ];
+  const SPEECH_ERROR_LABELS = {
+    "not-allowed": "mic blocked",
+    "service-not-allowed": "mic blocked",
+    "no-speech": "no speech",
+    "audio-capture": "no mic",
+    network: "network error",
+    aborted: "stopped",
+  };
 
   const SAMPLES = {
     tanglish:
@@ -42,6 +60,8 @@
     udhaarEntries: loadList(UDHAAR_STORAGE_KEY, isValidUdhaarEntry),
     paidEntries: loadList(PAID_STORAGE_KEY, isValidPaidEntry),
     reminderEditedManually: false,
+    traceStep: 0,
+    activeStepperStep: 1,
     nextId: 1,
   };
 
@@ -103,17 +123,51 @@
     toast: document.getElementById("toast"),
     toastText: document.getElementById("toastText"),
     toastActionBtn: document.getElementById("toastActionBtn"),
+    stepperBtns: Array.from(document.querySelectorAll(".stepper-btn")),
+    stepperStatus1: document.getElementById("stepperStatus1"),
+    stepperStatus2: document.getElementById("stepperStatus2"),
+    stepperStatus3: document.getElementById("stepperStatus3"),
+    stepperStatus4: document.getElementById("stepperStatus4"),
+    traceNodes: Array.from(document.querySelectorAll(".trace-node")),
+    traceCounter: document.getElementById("traceCounter"),
+    traceStage: document.getElementById("traceStage"),
+    traceSourceBadge: document.getElementById("traceSourceBadge"),
+    traceLatencyChip: document.getElementById("traceLatencyChip"),
+    traceStageTitle: document.getElementById("traceStageTitle"),
+    traceStageCaption: document.getElementById("traceStageCaption"),
+    traceStageVisual: document.getElementById("traceStageVisual"),
+    tracePrevBtn: document.getElementById("tracePrevBtn"),
+    traceNextBtn: document.getElementById("traceNextBtn"),
+    traceJumpBtn: document.getElementById("traceJumpBtn"),
+    decisionBtns: Array.from(document.querySelectorAll(".decision-btn")),
   };
+
+  function isValidDateString(value) {
+    if (typeof value !== "string" || value.length === 0 || value.length > 64) {
+      return false;
+    }
+    return !Number.isNaN(new Date(value).getTime());
+  }
+
+  function clampNumber(value, maxVal) {
+    const num = Number(value);
+    if (!Number.isFinite(num) || num <= 0) return 0;
+    return Math.min(num, maxVal);
+  }
 
   function isValidUdhaarEntry(entry) {
     return (
       Boolean(entry) &&
       typeof entry === "object" &&
+      !Array.isArray(entry) &&
       typeof entry.customer === "string" &&
       entry.customer.trim().length > 0 &&
+      entry.customer.length <= 120 &&
       Number.isFinite(Number(entry.amount)) &&
       Number(entry.amount) >= 0 &&
-      typeof entry.createdAt === "string"
+      Number(entry.amount) <= MAX_MONEY &&
+      isValidDateString(entry.createdAt) &&
+      (entry.itemsSummary === undefined || typeof entry.itemsSummary === "string")
     );
   }
 
@@ -121,9 +175,12 @@
     return (
       Boolean(entry) &&
       typeof entry === "object" &&
+      !Array.isArray(entry) &&
       Number.isFinite(Number(entry.amount)) &&
       Number(entry.amount) >= 0 &&
-      typeof entry.createdAt === "string"
+      Number(entry.amount) <= MAX_MONEY &&
+      isValidDateString(entry.createdAt) &&
+      (entry.itemsSummary === undefined || typeof entry.itemsSummary === "string")
     );
   }
 
@@ -138,7 +195,8 @@
       if (!raw) return [];
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
-      return validator ? parsed.filter(validator) : parsed;
+      const filtered = validator ? parsed.filter(validator) : parsed;
+      return filtered.slice(0, MAX_STORED_ENTRIES);
     } catch {
       return [];
     }
@@ -146,7 +204,8 @@
 
   function saveList(storageKey, data) {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(data));
+      const bounded = Array.isArray(data) ? data.slice(0, MAX_STORED_ENTRIES) : [];
+      localStorage.setItem(storageKey, JSON.stringify(bounded));
     } catch {
       showToast("Could not save to browser storage.");
     }
@@ -262,6 +321,7 @@
       state.reminderEditedManually = false;
     }
     updateReminderPreview();
+    renderTrace();
   }
 
   function getBillTotal() {
@@ -412,6 +472,8 @@
       els.pendingSub.textContent = `${groups.length} customers pending`;
     }
     renderTodayLog();
+    updateStepperStatus();
+    renderTrace();
   }
 
   function clearParsePreview() {
@@ -575,6 +637,7 @@
     const count = state.billItems.length;
     els.billItemCount.textContent = count === 1 ? "1 item" : `${count} items`;
     els.grandTotal.textContent = `₹${parser.formatRupees(getBillTotal())}`;
+    updateStepperStatus();
   }
 
   function renderBill() {
@@ -646,6 +709,7 @@
     });
 
     updateBillTotalsOnly();
+    renderTrace();
   }
 
   function getValidBillData() {
@@ -912,7 +976,8 @@
     els.copyReminderBtn.disabled = !hasText;
     if (els.whatsappReminderLink) {
       if (hasText) {
-        els.whatsappReminderLink.href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+        const waText = text.slice(0, MAX_WHATSAPP_CHARS);
+        els.whatsappReminderLink.href = `https://wa.me/?text=${encodeURIComponent(waText)}`;
         els.whatsappReminderLink.removeAttribute("aria-disabled");
         els.whatsappReminderLink.classList.remove("is-disabled");
         els.whatsappReminderLink.tabIndex = 0;
@@ -923,18 +988,286 @@
         els.whatsappReminderLink.tabIndex = -1;
       }
     }
+    updateStepperStatus();
   }
 
   function updateReminderPreview() {
     if (!state.reminderEditedManually) {
       const name = els.reminderNameInput.value.trim();
-      const amount = Math.max(0, Number(els.reminderAmountInput.value) || 0);
+      const amount = clampNumber(els.reminderAmountInput.value, MAX_MONEY);
       els.reminderText.value =
         !name && amount <= 0
           ? ""
           : parser.buildReminderText(name, amount, state.lang);
     }
     syncReminderActions();
+    renderTrace();
+  }
+
+  function updateStepperStatus() {
+    if (!els.stepperStatus1) return;
+    const rawText = els.orderInput.value.trim();
+    els.stepperStatus1.textContent = isListening
+      ? "Listening"
+      : rawText
+      ? "Text ready"
+      : "Ready";
+    const billCount = state.billItems.length;
+    els.stepperStatus2.textContent =
+      billCount === 0
+        ? "0 items"
+        : `${billCount} · ₹${parser.formatRupees(getBillTotal())}`;
+    const groups = getPendingGroups();
+    els.stepperStatus3.textContent =
+      groups.length === 0
+        ? "All clear"
+        : `${groups.length} pending`;
+    els.stepperStatus4.textContent = els.reminderText.value.trim()
+      ? "Draft ready"
+      : "Standby";
+  }
+
+  function setActiveStepper(stepNum, shouldScroll) {
+    const num = Math.max(1, Math.min(4, Number(stepNum) || 1));
+    state.activeStepperStep = num;
+    els.stepperBtns.forEach((btn) => {
+      const active = Number(btn.dataset.step) === num;
+      btn.classList.toggle("active", active);
+      if (active) {
+        btn.setAttribute("aria-current", "step");
+      } else {
+        btn.removeAttribute("aria-current");
+      }
+      if (active && shouldScroll) {
+        const target = document.getElementById(btn.dataset.target);
+        if (target) scrollIntoViewRespectingMotion(target, "start");
+      }
+    });
+  }
+
+  function splitTraceSegments(text) {
+    return String(text || "")
+      .split(/\s*(?:[,;\n\r+]+|\band\s+then\b|\band\b|\baur\b|\bplus\b|\bmatrum\b|\bapram\b|\bappuram\b)\s*/i)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 8);
+  }
+
+  function getTraceData() {
+    const typed = els.orderInput.value.trim();
+    const isLiveInput = typed.length > 0;
+    const rawText = isLiveInput ? typed : SAMPLES[state.lang];
+    const { result, latencyMs } = measureParse(rawText);
+    const activeItems =
+      state.billItems.length > 0
+        ? state.billItems.map((i) => ({
+            item: i.item || "Unnamed item",
+            quantity: i.quantity,
+            unit: i.unit,
+            price: i.price,
+            lineTotal: parser.computeLineTotal(i.quantity, i.unit, i.price),
+          }))
+        : result.items;
+    const activeTotal =
+      state.billItems.length > 0 ? getBillTotal() : result.total;
+    const groups = getPendingGroups();
+    const reminderPreview =
+      els.reminderText.value.trim() ||
+      parser.buildReminderText(
+        groups.length > 0 ? groups[0].customer : "Karthik",
+        groups.length > 0 ? groups[0].total : activeTotal || 250,
+        state.lang
+      );
+
+    return {
+      isLiveInput,
+      rawText,
+      segments: splitTraceSegments(rawText),
+      result,
+      latencyMs,
+      activeItems,
+      activeTotal,
+      pendingCount: groups.length,
+      reminderPreview,
+    };
+  }
+
+  function setTraceStep(index) {
+    const total = els.traceNodes.length;
+    if (total === 0) return;
+    const next = Math.max(0, Math.min(total - 1, index));
+    state.traceStep = next;
+    renderTrace();
+  }
+
+  function renderTrace() {
+    if (!els.traceStage || els.traceNodes.length === 0) return;
+    const step = state.traceStep;
+    const data = getTraceData();
+
+    els.traceNodes.forEach((node, idx) => {
+      const isActive = idx === step;
+      const isDone = idx < step;
+      node.classList.toggle("active", isActive);
+      node.classList.toggle("done", isDone);
+      node.setAttribute("aria-selected", String(isActive));
+      node.tabIndex = isActive ? 0 : -1;
+    });
+
+    els.traceStage.setAttribute("aria-labelledby", `traceTab${step}`);
+    if (els.traceCounter) {
+      els.traceCounter.textContent = `STOP ${step + 1} OF ${els.traceNodes.length}`;
+    }
+    if (els.tracePrevBtn) els.tracePrevBtn.disabled = step === 0;
+    if (els.traceNextBtn) els.traceNextBtn.disabled = step === els.traceNodes.length - 1;
+    const meta = TRACE_STEP_META[step] || TRACE_STEP_META[0];
+    if (els.traceJumpBtn) {
+      els.traceJumpBtn.textContent = meta.jumpLabel;
+      els.traceJumpBtn.dataset.target = meta.target;
+    }
+
+    if (els.traceSourceBadge) {
+      els.traceSourceBadge.textContent = data.isLiveInput
+        ? "YOUR LIVE INPUT"
+        : `${state.lang.toUpperCase()} SAMPLE`;
+      els.traceSourceBadge.className = data.isLiveInput
+        ? "pill-chip pill-yellow"
+        : "pill-chip pill-mint";
+    }
+    if (els.traceLatencyChip) {
+      els.traceLatencyChip.textContent = `PARSED IN ${formatLatency(data.latencyMs)}`;
+    }
+
+    if (step === 0) {
+      els.traceStageTitle.textContent = "01 · Raw shop utterance enters Bolbill";
+      els.traceStageCaption.textContent = data.isLiveInput
+        ? "This is your live text from Step 01. Bolbill keeps Tanglish and Hinglish words intact — no translation API needed."
+        : "No text typed yet, so we're tracing the active language sample. Edit Step 01 or tap Try sample bill to trace your own order.";
+      els.traceStageVisual.innerHTML = `<div class="trace-quote">${escapeHtml(
+        data.rawText
+      )}</div>`;
+    } else if (step === 1) {
+      const segs = data.segments;
+      els.traceStageTitle.textContent = `02 · Split into ${segs.length} item segment${
+        segs.length === 1 ? "" : "s"
+      }`;
+      els.traceStageCaption.textContent =
+        "Bolbill splits cleanly on commas, +, /-, and spoken connectors (and, aur, apram) while protecting Indian comma prices like ₹1,200.";
+      els.traceStageVisual.innerHTML =
+        segs.length > 0
+          ? segs
+              .map(
+                (seg, idx) =>
+                  `<span class="trace-token"><span class="trace-token-idx">${
+                    idx + 1
+                  }</span>${escapeHtml(seg)}</span>`
+              )
+              .join("")
+          : `<div class="trace-quote">Type an order in Step 01 to inspect segments.</div>`;
+    } else if (step === 2) {
+      const items = data.activeItems;
+      els.traceStageTitle.textContent = "03 · Word numbers, units & per-kg/L math";
+      els.traceStageCaption.textContent =
+        "Tanglish/Hinglish fractions (arai, dedh, dhai, 1 1/2) resolve deterministically. Grams and ml automatically divide by 1,000 against per-kg/L rates.";
+      const cards = items
+        .slice(0, 6)
+        .map((it) => {
+          const isScaled = it.unit === "g" || it.unit === "ml";
+          const formula = isScaled
+            ? `(${it.quantity}/1000) × ₹${parser.formatRupees(it.price)}`
+            : `${it.quantity} ${it.unit} × ₹${parser.formatRupees(it.price)}`;
+          return `
+            <div class="trace-formula-card">
+              <div>
+                <strong>${escapeHtml(it.item)}</strong>
+                <small>${escapeHtml(formula)}</small>
+              </div>
+              <span class="trace-formula-total money-figure">₹${parser.formatRupees(
+                it.lineTotal
+              )}</span>
+            </div>
+          `;
+        })
+        .join("");
+      const unparsedNote =
+        data.result.unparsed.length > 0
+          ? `<span class="trace-token trace-token-warn">Needs check: ${escapeHtml(
+              data.result.unparsed.join(", ")
+            )}</span>`
+          : "";
+      els.traceStageVisual.innerHTML =
+        items.length > 0
+          ? `<div class="trace-formula-grid">${cards}</div>${unparsedNote}`
+          : `<div class="trace-quote">No priced items matched yet — try "2 kg arisi @60, 500g paruppu 120".</div>`;
+    } else if (step === 3) {
+      const items = data.activeItems;
+      els.traceStageTitle.textContent = "04 · Editable receipt & live Grand Total";
+      els.traceStageCaption.textContent =
+        state.billItems.length > 0
+          ? "Live from your Step 02 bill list. Change any quantity, unit, or rate and totals recompute instantly."
+          : "Here's the receipt total produced from this parse. Tap Try sample bill to edit these lines in Step 02.";
+      const linePills = items
+        .slice(0, 6)
+        .map(
+          (it) =>
+            `<span class="trace-token">${escapeHtml(it.item)} · ₹${parser.formatRupees(
+              it.lineTotal
+            )}</span>`
+        )
+        .join("");
+      els.traceStageVisual.innerHTML = `
+        <div class="trace-receipt-summary">
+          <div>
+            <span class="proof-key">${items.length} ITEM${
+        items.length === 1 ? "" : "S"
+      } · ${state.isSample ? "UNSAVED SAMPLE" : state.billItems.length > 0 ? "LIVE BILL" : "TRACE PREVIEW"}</span>
+            <strong class="money-figure">₹${parser.formatRupees(
+              data.activeTotal
+            )}</strong>
+          </div>
+          <span class="pill-chip pill-mint">ZERO ROUNDING DRIFT</span>
+        </div>
+        ${linePills}
+      `;
+    } else {
+      els.traceStageTitle.textContent = "05 · Save to udhaar & send polite reminder";
+      els.traceStageCaption.textContent =
+        data.pendingCount > 0
+          ? `Showing your live saved reminder (${data.pendingCount} pending customer${
+              data.pendingCount === 1 ? "" : "s"
+            }). Share via WhatsApp, voice read-aloud, or copy.`
+          : "Once saved under a customer name in Step 03, Bolbill persists it in localStorage and builds a respectful Tanglish/Hinglish message automatically.";
+      els.traceStageVisual.innerHTML = `
+        <div class="trace-quote">${escapeHtml(data.reminderPreview)}</div>
+        <span class="pill-chip pill-coral">WHATSAPP · VOICE · SHARE · COPY</span>
+      `;
+    }
+  }
+
+  function handleDecisionPath(path) {
+    if (path === "cash") {
+      setActiveStepper(1, false);
+      const target =
+        state.billItems.length > 0
+          ? document.getElementById("savePaidBtn")
+          : els.orderInput;
+      const section =
+        state.billItems.length > 0
+          ? els.billSection
+          : document.getElementById("step1Section");
+      if (section) scrollIntoViewRespectingMotion(section, "start");
+      if (target) target.focus({ preventScroll: true });
+    } else if (path === "udhaar") {
+      setActiveStepper(3, false);
+      const section = document.getElementById("udhaarSection");
+      if (section) scrollIntoViewRespectingMotion(section, "start");
+      els.customerNameInput.focus({ preventScroll: true });
+    } else if (path === "reminder") {
+      setActiveStepper(4, false);
+      const section = document.getElementById("reminderSection");
+      if (section) scrollIntoViewRespectingMotion(section, "start");
+      els.reminderText.focus({ preventScroll: true });
+    }
   }
 
   // Speech recognition (browser built-in)
@@ -990,11 +1323,15 @@
     };
 
     recognition.onerror = (event) => {
+      const safeReason =
+        event && Object.prototype.hasOwnProperty.call(SPEECH_ERROR_LABELS, event.error)
+          ? SPEECH_ERROR_LABELS[event.error]
+          : "stopped";
       els.voiceStatus.className = "voice-status warn";
       updateEngineProof({
         provider: "Local browser · 0 keys",
         engine: "BolbillParser v1.0",
-        status: `Voice fallback (${event.error || "stopped"})`,
+        status: `Voice fallback (${safeReason})`,
         tone: "warn",
       });
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
@@ -1184,6 +1521,7 @@
       )}`;
     }
     updateBillTotalsOnly();
+    renderTrace();
   }
 
   // Event listeners
@@ -1218,7 +1556,11 @@
     els.orderInput.focus();
   });
 
-  els.orderInput.addEventListener("input", scheduleParsePreview);
+  els.orderInput.addEventListener("input", () => {
+    scheduleParsePreview();
+    renderTrace();
+    updateStepperStatus();
+  });
 
   els.orderInput.addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
@@ -1245,16 +1587,17 @@
 
     const field = target.dataset.field;
     if (field === "item") {
-      row.item = target.value;
+      row.item = String(target.value || "").slice(0, 120);
     } else if (field === "quantity") {
-      row.quantity = Math.max(0, parseFloat(target.value) || 0);
+      row.quantity = clampNumber(parseFloat(target.value), 100000);
     } else if (field === "price") {
-      row.price = Math.max(0, parseFloat(target.value) || 0);
-    } else if (field === "unit") {
+      row.price = clampNumber(parseFloat(target.value), MAX_MONEY);
+    } else if (field === "unit" && UNITS.includes(target.value)) {
       row.unit = target.value;
     }
 
     refreshRowDisplay(rowEl, row);
+    renderTrace();
   });
 
   els.billList.addEventListener("change", (event) => {
@@ -1263,9 +1606,10 @@
     const rowEl = target.closest(".bill-row");
     if (!rowEl) return;
     const row = state.billItems.find((item) => item.id === rowEl.dataset.id);
-    if (!row) return;
+    if (!row || !UNITS.includes(target.value)) return;
     row.unit = target.value;
     refreshRowDisplay(rowEl, row);
+    renderTrace();
   });
 
   els.billList.addEventListener("click", (event) => {
@@ -1355,6 +1699,56 @@
   els.shareReminderBtn.addEventListener("click", shareReminder);
   els.copyReminderBtn.addEventListener("click", copyReminder);
 
+  els.stepperBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setActiveStepper(Number(btn.dataset.step), true);
+    });
+  });
+
+  els.traceNodes.forEach((node, idx) => {
+    node.addEventListener("click", () => setTraceStep(idx));
+    node.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        const nextIdx = (idx + 1) % els.traceNodes.length;
+        setTraceStep(nextIdx);
+        els.traceNodes[nextIdx].focus();
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        const prevIdx = (idx - 1 + els.traceNodes.length) % els.traceNodes.length;
+        setTraceStep(prevIdx);
+        els.traceNodes[prevIdx].focus();
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        setTraceStep(0);
+        els.traceNodes[0].focus();
+      } else if (event.key === "End") {
+        event.preventDefault();
+        const lastIdx = els.traceNodes.length - 1;
+        setTraceStep(lastIdx);
+        els.traceNodes[lastIdx].focus();
+      }
+    });
+  });
+
+  if (els.tracePrevBtn) {
+    els.tracePrevBtn.addEventListener("click", () => setTraceStep(state.traceStep - 1));
+  }
+  if (els.traceNextBtn) {
+    els.traceNextBtn.addEventListener("click", () => setTraceStep(state.traceStep + 1));
+  }
+  if (els.traceJumpBtn) {
+    els.traceJumpBtn.addEventListener("click", () => {
+      const targetId = els.traceJumpBtn.dataset.target || "step1Section";
+      const target = document.getElementById(targetId);
+      if (target) scrollIntoViewRespectingMotion(target, "start");
+    });
+  }
+
+  els.decisionBtns.forEach((btn) => {
+    btn.addEventListener("click", () => handleDecisionPath(btn.dataset.path));
+  });
+
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     if (isListening && recognition) {
@@ -1376,4 +1770,6 @@
   } else {
     updateReminderPreview();
   }
+  updateStepperStatus();
+  renderTrace();
 })();

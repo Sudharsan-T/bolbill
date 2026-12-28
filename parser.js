@@ -716,10 +716,17 @@
     return null;
   }
 
+  const MAX_INPUT_LENGTH = 5000;
+  const MAX_SEGMENTS = 100;
+
+  function hasOwn(obj, key) {
+    return Object.prototype.hasOwnProperty.call(obj, key);
+  }
+
   function getUnit(raw) {
     if (!raw) return null;
     const tok = cleanToken(raw);
-    return UNIT_ALIASES[tok] || null;
+    return tok && hasOwn(UNIT_ALIASES, tok) ? UNIT_ALIASES[tok] : null;
   }
 
   function isCurrency(raw) {
@@ -738,12 +745,14 @@
   }
 
   function computeLineTotal(quantity, unit, price) {
-    const qty = Number(quantity) || 0;
-    const rate = Number(price) || 0;
+    const qty = Number(quantity);
+    const rate = Number(price);
+    const safeQty = Number.isFinite(qty) && qty > 0 ? qty : 0;
+    const safeRate = Number.isFinite(rate) && rate > 0 ? rate : 0;
     if (unit === "g" || unit === "ml") {
-      return roundMoney((qty / 1000) * rate);
+      return roundMoney((safeQty / 1000) * safeRate);
     }
-    return roundMoney(qty * rate);
+    return roundMoney(safeQty * safeRate);
   }
 
   function getRateLabel(unit) {
@@ -1043,27 +1052,29 @@
     };
   }
 
+  function stripGroupingCommas(text) {
+    // Single-pass removal of digit-grouping commas inside numbers (e.g. ₹1,200 or 1,20,000)
+    // without eating item separators like "60, 100g" or "60,100g", and without O(N^2) loops.
+    return text.replace(
+      /\d+(?:,\d{2,3})+(?!\d|\p{L})/gu,
+      (match) => match.replace(/,/g, "")
+    );
+  }
+
   function parseBillText(input) {
     if (!input || typeof input !== "string") {
       return { items: [], unparsed: [], total: 0 };
     }
 
-    // Remove digit-grouping commas inside numbers (e.g. ₹1,200 or 1,20,000)
-    // without eating item separators like "60, 100g" or "60,100g".
-    let normalizedInput = input;
-    let prev;
-    do {
-      prev = normalizedInput;
-      normalizedInput = normalizedInput.replace(
-        /(\d),(\d{2,3})(?=(?:,\d{2,3})*(?!\d|\p{L}))/gu,
-        "$1$2"
-      );
-    } while (normalizedInput !== prev);
+    const boundedInput =
+      input.length > MAX_INPUT_LENGTH ? input.slice(0, MAX_INPUT_LENGTH) : input;
+    const normalizedInput = stripGroupingCommas(boundedInput);
 
     const rawSegments = normalizedInput
       .split(CONNECTOR_SPLIT_RE)
       .map((s) => s.trim())
-      .filter(Boolean);
+      .filter(Boolean)
+      .slice(0, MAX_SEGMENTS);
 
     const items = [];
     const unparsed = [];
@@ -1082,7 +1093,8 @@
   }
 
   function formatRupees(amount) {
-    const num = Number(amount) || 0;
+    const raw = Number(amount);
+    const num = Number.isFinite(raw) ? raw : 0;
     const isWhole = Math.abs(num - Math.round(num)) < 0.005;
     return num.toLocaleString("en-IN", {
       minimumFractionDigits: isWhole ? 0 : 2,
