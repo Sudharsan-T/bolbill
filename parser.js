@@ -507,11 +507,15 @@
     "rupya",
     "rupa",
     "rupaiya",
+    "rupaiye",
+    "rupai",
+    "rupaai",
     "rupiya",
     "rupiye",
     "roobai",
     "rubai",
     "roopai",
+    "roopay",
     "rooba",
     "rs",
     "inr",
@@ -557,10 +561,14 @@
     "only",
     "just",
     "total",
+    "wala",
+    "wali",
+    "wale",
+    "x",
   ]);
 
   const CONNECTOR_SPLIT_RE =
-    /\s*(?:[,;\n\r]+|\band\s+then\b|\band\b|\baur\b|\bplus\b|\bmatrum\b|\bapram\b|\bappuram\b)\s*/i;
+    /\s*(?:[,;\n\r+]+|\band\s+then\b|\band\b|\baur\b|\bplus\b|\bmatrum\b|\bapram\b|\bappuram\b)\s*|(?<=\/-)\s+(?!(?:only|each|per|rs|inr|rupees?|rupaye|rupaiye|roobai|rubai)\b)(?=\S)/i;
 
   const STUCK_UNIT_RE =
     /(?<![\d./])(\d+(?:[./]\d+)?)\s*(kilograms|kilogram|kilos|kilo|kgs|kg|grams|gram|grms|grm|gms|gm|gr|g|millilitres|millilitre|milliliters|milliliter|mls|ml|litres|litre|liters|liter|ltrs|ltr|lt|l|packets|packet|pkts|pkt|packs|pack|pouches|pouch|sachets|sachet|pieces|piece|pcs|pc|pis|nos|dozens|dozen|darjan|dazan|dajan|doz|dz|bottles|bottle|btls|btl|botal|bags|bag|boxes|box|bundles|bundle|tins|tin|rupees|rupee|rupaye|roobai|rubai|rs)\b/gi;
@@ -578,6 +586,17 @@
   function tokenize(segment) {
     let normalized = segment
       .replace(/^\s*(?:\d+[.)]\s+|[-•*]\s+)/, "")
+      .replace(/(\d+)\s+(\d+)\/(\d+)/g, (_, whole, num, den) => {
+        const w = parseFloat(whole);
+        const n = parseFloat(num);
+        const d = parseFloat(den);
+        if (d > 0 && n > 0 && n < d) {
+          return String(roundQty(w + n / d));
+        }
+        return `${whole} ${num}/${den}`;
+      })
+      .replace(/(\d+(?:\.\d+)?)\s*[*×]\s*(\d+(?:\.\d+)?)/g, "$1 $2")
+      .replace(/(?<![\p{L}\d])(\d+(?:\.\d+)?)\s*[xX]\s*(\d+(?:\.\d+)?)(?![\p{L}\d])/gu, "$1 $2")
       .replace(/₹\s*/g, " ₹ ")
       .replace(/@\s*/g, " @ ")
       .replace(/\brs\.?\s*/gi, " rs ")
@@ -809,6 +828,14 @@
           if (tokens[i + 1 + after.length] && isCurrency(tokens[i + 1 + after.length])) {
             used[i + 1 + after.length] = true;
           }
+          const trailIdx = i + 1 + after.length;
+          const trailTok = tokens[trailIdx] ? cleanToken(tokens[trailIdx]) : "";
+          if (trailTok === "per" && trailIdx + 1 < tokens.length && getUnit(tokens[trailIdx + 1])) {
+            used[trailIdx] = true;
+            used[trailIdx + 1] = true;
+          } else if (trailTok === "each") {
+            used[trailIdx] = true;
+          }
           break;
         }
 
@@ -826,6 +853,13 @@
             used[i] = true;
             for (let k = 0; k < best.candidate.length; k++) {
               used[best.idx + k] = true;
+            }
+            const nextAfterCurrency = tokens[i + 1] ? cleanToken(tokens[i + 1]) : "";
+            if (nextAfterCurrency === "per" && i + 2 < tokens.length && getUnit(tokens[i + 2])) {
+              used[i + 1] = true;
+              used[i + 2] = true;
+            } else if (nextAfterCurrency === "each") {
+              used[i + 1] = true;
             }
             break;
           }

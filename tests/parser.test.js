@@ -352,3 +352,59 @@ test("parses all demo sample bills and example chips cleanly", () => {
     assert.equal(res.total, c.total, `unexpected total in: ${c.text}`);
   }
 });
+
+test("handles /- separators, + separators, mixed fractions, per kg after currency, rupaiye, wala, and multipliers", () => {
+  const slashRes = parseBillText("2 kg rice 60/- 1 kg dal 120/-");
+  assert.equal(slashRes.unparsed.length, 0);
+  assert.equal(slashRes.items.length, 2);
+  assert.equal(slashRes.items[0].item, "Rice");
+  assert.equal(slashRes.items[0].lineTotal, 120);
+  assert.equal(slashRes.items[1].item, "Dal");
+  assert.equal(slashRes.items[1].lineTotal, 120);
+  assert.equal(slashRes.total, 240);
+
+  const plusRes = parseBillText("2 kg rice @ 60 + 1 kg dal @ 120");
+  assert.equal(plusRes.unparsed.length, 0);
+  assert.equal(plusRes.items.length, 2);
+  assert.equal(plusRes.total, 240);
+
+  const mixedFrac = parseBillText("1 1/2 kg sugar 44");
+  assert.equal(mixedFrac.unparsed.length, 0);
+  assert.deepEqual(mixedFrac.items[0], {
+    item: "Sugar",
+    quantity: 1.5,
+    unit: "kg",
+    price: 44,
+    lineTotal: 66,
+  });
+
+  const perKgAfter = parseBillText("500 g dal 120 rupees per kg, 250 ml ghee rs 600 per litre");
+  assert.equal(perKgAfter.unparsed.length, 0);
+  assert.equal(perKgAfter.items[0].item, "Dal");
+  assert.equal(perKgAfter.items[0].lineTotal, 60);
+  assert.equal(perKgAfter.items[1].item, "Ghee");
+  assert.equal(perKgAfter.items[1].lineTotal, 150);
+
+  const rupaiyeRes = parseBillText("2 kg arisi 60 rupaiye");
+  assert.equal(rupaiyeRes.unparsed.length, 0);
+  assert.equal(rupaiyeRes.items[0].item, "Arisi");
+  assert.equal(rupaiyeRes.items[0].price, 60);
+
+  const walaRes = parseBillText("20 rupees wala 3 biscuit");
+  assert.equal(walaRes.unparsed.length, 0);
+  assert.equal(walaRes.items[0].item, "Biscuit");
+  assert.equal(walaRes.items[0].quantity, 3);
+  assert.equal(walaRes.items[0].price, 20);
+  assert.equal(walaRes.items[0].lineTotal, 60);
+
+  const multStar = parseBillText("2*10 biscuit, 3 x 15 soap");
+  assert.equal(multStar.unparsed.length, 0);
+  assert.equal(multStar.items.length, 2);
+  assert.equal(multStar.items[0].item, "Biscuit");
+  assert.equal(multStar.items[0].quantity, 2);
+  assert.equal(multStar.items[0].price, 10);
+  assert.equal(multStar.items[1].item, "Soap");
+  assert.equal(multStar.items[1].quantity, 3);
+  assert.equal(multStar.items[1].price, 15);
+  assert.equal(multStar.total, 65);
+});
