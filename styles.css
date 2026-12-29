@@ -1747,6 +1747,61 @@ a {
   overflow-wrap: anywhere;
 }
 
+.mode-toggle-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.mode-btn {
+  appearance: none;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 6px 10px;
+  cursor: pointer;
+  box-shadow: var(--shadow-xs);
+}
+
+.mode-btn.active {
+  background: var(--yellow);
+}
+
+.byo-key-panel {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface-cream);
+}
+
+.byo-key-panel .field-label {
+  margin-top: 0;
+}
+
+.byo-key-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.byo-key-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.byo-key-note {
+  margin: 6px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
 .proof-strip {
   margin-top: 16px;
   border: 2px solid var(--ink);

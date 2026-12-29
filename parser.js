@@ -1113,7 +1113,185 @@
     return `Vanakkam ${name}, kadaiyil unga pending bill ₹${rupees} irukku. Vasadhiyaaga irukkumbodhu anuppidunga. Romba nandri!`;
   }
 
+  const PARSE_MODE_LABELS = Object.freeze({
+    local: "Local parser (default, offline)",
+    live: "Live LLM (BYO key)",
+  });
+  const OPENAI_CHAT_URL = "https://api.openai.com/v1/chat/completions";
+  const DEFAULT_LLM_MODEL = "gpt-4o-mini";
+  const ALLOWED_LLM_UNITS = new Set([
+    "kg",
+    "g",
+    "L",
+    "ml",
+    "packet",
+    "piece",
+    "dozen",
+    "bottle",
+    "bag",
+    "box",
+    "bundle",
+  ]);
+
+  function normalizeLlmBillResult(raw) {
+    if (!raw || typeof raw !== "object" || !Array.isArray(raw.items)) {
+      return null;
+    }
+
+    const items = [];
+    for (const entry of raw.items.slice(0, MAX_SEGMENTS)) {
+      if (!entry || typeof entry !== "object") continue;
+      const itemName = String(entry.item || "").trim().slice(0, 120);
+      const qtyNum = Number(entry.quantity);
+      const priceNum = Number(entry.price);
+      if (!itemName || !Number.isFinite(qtyNum) || qtyNum <= 0) continue;
+      if (!Number.isFinite(priceNum) || priceNum < 0) continue;
+
+      const rawUnit = String(entry.unit || "piece").trim();
+      const unit = ALLOWED_LLM_UNITS.has(rawUnit)
+        ? rawUnit
+        : getUnit(rawUnit) || "piece";
+      const quantity = roundQty(Math.min(qtyNum, 100000));
+      const price = roundMoney(Math.min(priceNum, 1000000000));
+      const lineTotal = computeLineTotal(quantity, unit, price);
+      items.push({ item: itemName, quantity, unit, price, lineTotal });
+    }
+
+    const unparsed = Array.isArray(raw.unparsed)
+      ? raw.unparsed
+          .map((s) => String(s || "").trim())
+          .filter(Boolean)
+          .slice(0, MAX_SEGMENTS)
+      : [];
+
+    const total = roundMoney(items.reduce((sum, item) => sum + item.lineTotal, 0));
+    return { items, unparsed, total };
+  }
+
+  async function parseBillWithMode(input, options) {
+    const opts = options || {};
+    const requestedMode = opts.mode === "live" ? "live" : "local";
+    const apiKey = typeof opts.apiKey === "string" ? opts.apiKey.trim() : "";
+    const fetchFn =
+      typeof opts.fetchFn === "function"
+        ? opts.fetchFn
+        : typeof fetch === "function"
+        ? fetch
+        : null;
+    const model =
+      typeof opts.model === "string" && opts.model.trim()
+        ? opts.model.trim()
+        : DEFAULT_LLM_MODEL;
+
+    const now = () =>
+      typeof performance !== "undefined" && typeof performance.now === "function"
+        ? performance.now()
+        : Date.now();
+
+    const runLocalFallback = (fallbackReason) => {
+      const t0 = now();
+      const result = parseBillText(input);
+      const latencyMs = Math.max(0.1, now() - t0);
+      return {
+        result,
+        modeUsed: "local",
+        provider: PARSE_MODE_LABELS.local,
+        engine: "BolbillParser v1.0",
+        latencyMs,
+        fallbackReason: fallbackReason || null,
+      };
+    };
+
+    if (requestedMode !== "live") {
+      return runLocalFallback(null);
+    }
+
+    if (!apiKey) {
+      return runLocalFallback(
+        "No API key provided — fell back to local parser (offline)."
+      );
+    }
+
+    if (!fetchFn) {
+      return runLocalFallback(
+        "Network fetch unavailable — fell back to local parser (offline)."
+      );
+    }
+
+    const boundedInput =
+      typeof input === "string" && input.length > MAX_INPUT_LENGTH
+        ? input.slice(0, MAX_INPUT_LENGTH)
+        : String(input || "");
+
+    const t0 = now();
+    try {
+      const response = await fetchFn(OPENAI_CHAT_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0,
+          response_format: { type: "json_object" },
+          messages: [
+            {
+              role: "system",
+              content:
+                'Parse Tanglish/Hinglish/English shop orders into strict JSON: {"items":[{"item":string,"quantity":number,"unit":"kg"|"g"|"L"|"ml"|"packet"|"piece"|"dozen"|"bottle"|"bag"|"box"|"bundle","price":number}],"unparsed":string[]}. For g/ml, price is rate per kg/L. Put unreadable fragments in unparsed.',
+            },
+            {
+              role: "user",
+              content: boundedInput,
+            },
+          ],
+        }),
+      });
+
+      if (!response || !response.ok) {
+        const statusCode = response && response.status ? `HTTP ${response.status}` : "request failed";
+        return runLocalFallback(
+          `Live LLM error (${statusCode}) — fell back to local parser (offline).`
+        );
+      }
+
+      const payload = await response.json();
+      const content =
+        payload &&
+        Array.isArray(payload.choices) &&
+        payload.choices[0] &&
+        payload.choices[0].message
+          ? payload.choices[0].message.content
+          : "";
+      const parsedJson =
+        typeof content === "string" ? JSON.parse(content) : null;
+      const normalized = normalizeLlmBillResult(parsedJson);
+      if (!normalized) {
+        return runLocalFallback(
+          "Live LLM returned invalid format — fell back to local parser (offline)."
+        );
+      }
+
+      return {
+        result: normalized,
+        modeUsed: "live",
+        provider: "OpenAI · BYO key",
+        engine: `${model} (live)`,
+        latencyMs: Math.max(0.1, now() - t0),
+        fallbackReason: null,
+      };
+    } catch {
+      return runLocalFallback(
+        "Live LLM unavailable — fell back to local parser (offline)."
+      );
+    }
+  }
+
   return {
+    PARSE_MODE_LABELS,
+    normalizeLlmBillResult,
+    parseBillWithMode,
     parseBillText,
     parseSegment,
     computeLineTotal,

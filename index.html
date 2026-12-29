@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#FFFDF5">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://api.openai.com; object-src 'none'; base-uri 'self'; form-action 'none';">
   <title>Bolbill: Voice bills and udhaar for small shops</title>
   <meta name="description" content="A tactile shop counter helper. Speak or type items in Tanglish or Hinglish, build a bill, track daily totals and udhaar, and share polite reminders.">
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
@@ -312,6 +312,26 @@
           ></textarea>
           <p id="parsePreview" class="parse-preview" aria-live="polite" hidden></p>
 
+          <div class="mode-toggle-row" role="group" aria-label="Parser mode">
+            <button type="button" class="mode-btn active" data-mode="local" aria-pressed="true">Local parser (default, offline)</button>
+            <button type="button" class="mode-btn" data-mode="live" aria-pressed="false">Live LLM (BYO key)</button>
+          </div>
+          <div id="byoKeyPanel" class="byo-key-panel" hidden>
+            <label for="byoApiKeyInput" class="field-label">OpenAI API key (memory only, this tab)</label>
+            <div class="byo-key-row">
+              <input
+                type="password"
+                id="byoApiKeyInput"
+                class="text-input byo-key-input"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="sk-... (sent only to api.openai.com)"
+              >
+              <button type="button" id="clearByoKeyBtn" class="btn btn-white btn-sm">Clear key</button>
+            </div>
+            <p class="byo-key-note">Never saved to disk, localStorage, or logged. Sent only to <code>api.openai.com</code> (gpt-4o-mini). Missing key or errors fall back to the local offline parser.</p>
+          </div>
+
           <div class="action-row">
             <button type="button" id="parseBtn" class="btn btn-yellow btn-grow">
               <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -371,7 +391,7 @@
             <summary class="proof-summary">
               <span class="proof-pill">
                 <span class="proof-key">PROVIDER</span>
-                <strong id="proofProvider">Local browser · 0 keys</strong>
+                <strong id="proofProvider">Local parser (default, offline)</strong>
               </span>
               <span class="proof-pill">
                 <span class="proof-key">ENGINE</span>
@@ -397,8 +417,8 @@
                 <dd id="proofVoice">Checking browser speech support...</dd>
               </div>
               <div>
-                <dt>Cloud AI / Mock label</dt>
-                <dd><strong>Not active in this build.</strong> No cloud LLM is mocked or called; optional BYO-key Indic ASR/LLM is roadmap only.</dd>
+                <dt>Cloud AI / Live LLM</dt>
+                <dd><strong>Off by default.</strong> Optional BYO-key OpenAI (<code>gpt-4o-mini</code>) mode sends your order only to <code>api.openai.com</code>; key stays in tab memory only. On missing key or error, Bolbill falls back to local and says so.</dd>
               </div>
               <div>
                 <dt>Data storage</dt>

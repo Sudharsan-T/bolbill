@@ -55,6 +55,8 @@
 
   let state = {
     lang: "tanglish",
+    parseMode: "local",
+    byoApiKey: "",
     billItems: [],
     isSample: false,
     udhaarEntries: loadList(UDHAAR_STORAGE_KEY, isValidUdhaarEntry),
@@ -86,6 +88,10 @@
     parsePreview: document.getElementById("parsePreview"),
     parseBtn: document.getElementById("parseBtn"),
     clearInputBtn: document.getElementById("clearInputBtn"),
+    modeBtns: Array.from(document.querySelectorAll(".mode-btn")),
+    byoKeyPanel: document.getElementById("byoKeyPanel"),
+    byoApiKeyInput: document.getElementById("byoApiKeyInput"),
+    clearByoKeyBtn: document.getElementById("clearByoKeyBtn"),
     unparsedBox: document.getElementById("unparsedBox"),
     proofProvider: document.getElementById("proofProvider"),
     proofEngine: document.getElementById("proofEngine"),
@@ -533,28 +539,59 @@
     }, 220);
   }
 
-  function parseInputIntoBill(isSampleLoad, shouldScroll) {
-    clearParsePreview();
-    const text = els.orderInput.value.trim();
-    if (!text) {
-      showToast("Speak or type an item first.");
-      els.orderInput.focus();
-      return;
+  function setParseMode(mode) {
+    state.parseMode = mode === "live" ? "live" : "local";
+    els.modeBtns.forEach((btn) => {
+      const active = btn.dataset.mode === state.parseMode;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+    if (els.byoKeyPanel) {
+      els.byoKeyPanel.hidden = state.parseMode !== "live";
+    }
+    if (state.parseMode === "local") {
+      updateEngineProof({
+        provider: "Local parser (default, offline)",
+        engine: "BolbillParser v1.0",
+        status: "Ready",
+        tone: "ok",
+      });
+    } else {
+      updateEngineProof({
+        provider: state.byoApiKey.trim()
+          ? "OpenAI · BYO key"
+          : "Local parser (default, offline)",
+        engine: state.byoApiKey.trim()
+          ? "gpt-4o-mini (live ready)"
+          : "BolbillParser v1.0 (no key)",
+        status: state.byoApiKey.trim() ? "Key set (memory)" : "Key needed",
+        tone: state.byoApiKey.trim() ? "ok" : "warn",
+      });
+    }
+  }
+
+  function applyParsedResult(outcome, isSampleLoad, shouldScroll) {
+    const result = outcome.result;
+    const isLive = outcome.modeUsed === "live";
+    const totalParts = result.items.length + result.unparsed.length;
+    const messages = [];
+    if (outcome.fallbackReason) {
+      messages.push(outcome.fallbackReason);
     }
 
-    const { result, latencyMs } = measureParse(text);
-    const totalParts = result.items.length + result.unparsed.length;
     if (result.items.length === 0) {
       updateEngineProof({
-        provider: "Local browser · 0 keys",
-        engine: "BolbillParser v1.0",
-        latencyMs,
-        status: "No match",
+        provider: outcome.provider,
+        engine: outcome.engine,
+        latencyMs: outcome.latencyMs,
+        status: outcome.fallbackReason ? "Fallback · no match" : "No match",
         tone: "warn",
       });
+      messages.push(
+        "Could not read an item and rate yet. Try: 2 kilo arisi @60, 1 litre paal 30"
+      );
       els.unparsedBox.hidden = false;
-      els.unparsedBox.textContent =
-        "Could not read an item and rate yet. Try: 2 kilo arisi @60, 1 litre paal 30";
+      els.unparsedBox.textContent = messages.join(" ");
       return;
     }
 
@@ -567,22 +604,33 @@
     }));
     state.isSample = Boolean(isSampleLoad);
 
-    const statusLabel = isSampleLoad
+    const baseStatus = isSampleLoad
       ? `Sample · ${result.items.length}/${totalParts} (unsaved)`
+      : isLive
+      ? result.unparsed.length > 0
+        ? `Live AI partial ${result.items.length}/${totalParts}`
+        : `Live AI parsed ${result.items.length}/${totalParts}`
       : result.unparsed.length > 0
       ? `Partial ${result.items.length}/${totalParts}`
       : `Parsed ${result.items.length}/${totalParts}`;
+    const statusLabel = outcome.fallbackReason
+      ? `Local fallback · ${result.items.length}/${totalParts}`
+      : baseStatus;
+
     updateEngineProof({
-      provider: "Local browser · 0 keys",
-      engine: "BolbillParser v1.0",
-      latencyMs,
+      provider: outcome.provider,
+      engine: outcome.engine,
+      latencyMs: outcome.latencyMs,
       status: statusLabel,
-      tone: result.unparsed.length > 0 ? "warn" : "ok",
+      tone: outcome.fallbackReason || result.unparsed.length > 0 ? "warn" : "ok",
     });
 
     if (result.unparsed.length > 0) {
+      messages.push(`Check these words by hand: ${result.unparsed.join(", ")}`);
+    }
+    if (messages.length > 0) {
       els.unparsedBox.hidden = false;
-      els.unparsedBox.textContent = `Check these words by hand: ${result.unparsed.join(", ")}`;
+      els.unparsedBox.textContent = messages.join(" ");
     } else {
       els.unparsedBox.hidden = true;
       els.unparsedBox.textContent = "";
@@ -590,8 +638,12 @@
 
     renderBill();
     showToast(
-      isSampleLoad
+      outcome.fallbackReason
+        ? outcome.fallbackReason
+        : isSampleLoad
         ? `Sample bill loaded (₹${parser.formatRupees(result.total)}, unsaved).`
+        : isLive
+        ? `Live AI parsed ${result.items.length} item${result.items.length === 1 ? "" : "s"}.`
         : `Bill ready with ${result.items.length} item${result.items.length === 1 ? "" : "s"}.`
     );
 
@@ -602,6 +654,56 @@
         scrollIntoViewRespectingMotion(els.billSection, "start");
       }
     }
+  }
+
+  function parseInputIntoBill(isSampleLoad, shouldScroll) {
+    clearParsePreview();
+    const text = els.orderInput.value.trim();
+    if (!text) {
+      showToast("Speak or type an item first.");
+      els.orderInput.focus();
+      return;
+    }
+
+    if (state.parseMode !== "live") {
+      const { result, latencyMs } = measureParse(text);
+      applyParsedResult(
+        {
+          result,
+          modeUsed: "local",
+          provider: "Local parser (default, offline)",
+          engine: "BolbillParser v1.0",
+          latencyMs,
+          fallbackReason: null,
+        },
+        isSampleLoad,
+        shouldScroll
+      );
+      return;
+    }
+
+    els.parseBtn.disabled = true;
+    updateEngineProof({
+      provider: state.byoApiKey.trim()
+        ? "OpenAI · BYO key"
+        : "Local parser (default, offline)",
+      engine: state.byoApiKey.trim() ? "gpt-4o-mini (calling...)" : "BolbillParser v1.0",
+      latencyMs: null,
+      status: state.byoApiKey.trim() ? "Calling live LLM..." : "Falling back...",
+      tone: "warn",
+    });
+
+    parser
+      .parseBillWithMode(text, {
+        mode: "live",
+        apiKey: state.byoApiKey,
+      })
+      .then((outcome) => {
+        applyParsedResult(outcome, isSampleLoad, shouldScroll);
+      })
+      .finally(() => {
+        els.parseBtn.disabled = false;
+      });
   }
 
   function loadSampleBill() {
@@ -1534,6 +1636,26 @@
   els.langBtns.forEach((btn) => {
     btn.addEventListener("click", () => setLanguage(btn.dataset.lang));
   });
+
+  els.modeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => setParseMode(btn.dataset.mode));
+  });
+
+  if (els.byoApiKeyInput) {
+    els.byoApiKeyInput.addEventListener("input", () => {
+      state.byoApiKey = els.byoApiKeyInput.value.trim();
+      if (state.parseMode === "live") setParseMode("live");
+    });
+  }
+
+  if (els.clearByoKeyBtn) {
+    els.clearByoKeyBtn.addEventListener("click", () => {
+      state.byoApiKey = "";
+      if (els.byoApiKeyInput) els.byoApiKeyInput.value = "";
+      setParseMode(state.parseMode);
+      showToast("API key cleared from memory.");
+    });
+  }
 
   els.exampleChips.forEach((chip) => {
     chip.addEventListener("click", () => {

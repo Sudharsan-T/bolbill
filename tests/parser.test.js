@@ -1,6 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
+  PARSE_MODE_LABELS,
+  normalizeLlmBillResult,
+  parseBillWithMode,
   parseBillText,
   computeLineTotal,
   getRateLabel,
@@ -454,4 +457,74 @@ test("security regression: bounds pathological input length, segments, commas, a
   assert.equal(computeLineTotal(NaN, "g", 100), 0);
   assert.equal(formatRupees(Infinity), "0");
   assert.equal(formatRupees(NaN), "0");
+});
+
+test("BYO-key mode labels and honest local fallback", async () => {
+  assert.equal(PARSE_MODE_LABELS.local, "Local parser (default, offline)");
+  assert.equal(PARSE_MODE_LABELS.live, "Live LLM (BYO key)");
+
+  const localRun = await parseBillWithMode("2 kg arisi 60", { mode: "local" });
+  assert.equal(localRun.modeUsed, "local");
+  assert.equal(localRun.provider, "Local parser (default, offline)");
+  assert.equal(localRun.fallbackReason, null);
+  assert.equal(localRun.result.total, 120);
+
+  const missingKeyRun = await parseBillWithMode("2 kg arisi 60", {
+    mode: "live",
+    apiKey: "   ",
+  });
+  assert.equal(missingKeyRun.modeUsed, "local");
+  assert.equal(missingKeyRun.provider, "Local parser (default, offline)");
+  assert.match(missingKeyRun.fallbackReason, /no api key/i);
+  assert.equal(missingKeyRun.result.total, 120);
+
+  const errorRun = await parseBillWithMode("2 kg arisi 60", {
+    mode: "live",
+    apiKey: "sk-test-key-not-real",
+    fetchFn: async () => ({ ok: false, status: 401 }),
+  });
+  assert.equal(errorRun.modeUsed, "local");
+  assert.equal(errorRun.provider, "Local parser (default, offline)");
+  assert.match(errorRun.fallbackReason, /401/);
+  assert.ok(!errorRun.fallbackReason.includes("sk-test-key-not-real"));
+  assert.equal(errorRun.result.total, 120);
+
+  const liveRun = await parseBillWithMode("2 kg arisi 60", {
+    mode: "live",
+    apiKey: "sk-test-key-not-real",
+    fetchFn: async (url, init) => {
+      assert.equal(url, "https://api.openai.com/v1/chat/completions");
+      assert.equal(init.headers.Authorization, "Bearer sk-test-key-not-real");
+      return {
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  items: [{ item: "Arisi", quantity: 500, unit: "g", price: 120 }],
+                  unparsed: [],
+                }),
+              },
+            },
+          ],
+        }),
+      };
+    },
+  });
+  assert.equal(liveRun.modeUsed, "live");
+  assert.equal(liveRun.provider, "OpenAI · BYO key");
+  assert.equal(liveRun.fallbackReason, null);
+  assert.equal(liveRun.result.total, 60);
+  assert.equal(liveRun.result.items[0].lineTotal, 60);
+
+  const normalized = normalizeLlmBillResult({
+    items: [{ item: "Dal", quantity: 250, unit: "g", price: 160 }],
+    unparsed: ["bad"],
+  });
+  assert.deepEqual(normalized, {
+    items: [{ item: "Dal", quantity: 250, unit: "g", price: 160, lineTotal: 40 }],
+    unparsed: ["bad"],
+    total: 40,
+  });
 });
